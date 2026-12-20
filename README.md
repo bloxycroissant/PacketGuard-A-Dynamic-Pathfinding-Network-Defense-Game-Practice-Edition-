@@ -39,10 +39,7 @@ Players and instructors can also toggle the live **Algorithm Visualizer** (`VISU
 - **Target Audience:** CS/IT Students, Educators, Young Learners (10+), and Strategy Gamers
 - **Instructor:** Ma’am Janice
 - **Developed By:** **FANATIC FOUR**
-  - **Christianne Denise S. Sabando** *(Group Leader)* — Project Lead, UI/UX Designer & Pathfinding Architect
-  - **Aaron A. Layman** — Backend DSA, Security & Persistence Developer
-  - **Miguel Carlos S. Amador** — Gameplay Logic, Combat & Sandbox Developer
-  - **Jamaimah Janna P. Ramirez** — Educational Content, Audio/SFX & QA Lead
+  - **Christianne Denise S. Sabando** *(Group Leader)* — Project Lead, UI/UX Designer & Pathfinding Architect, Backend DSA, Security & Persistence Developer, Gameplay Logic, Combat & Sandbox Developer, Educational Content, Audio/SFX & QA Lead
 
 ---
 
@@ -208,7 +205,8 @@ PacketGuard/
 
 For academic inquiries, collaboration, or references regarding **PacketGuard**:
 
-- **Team:** **FANATIC FOUR** (Christianne Denise S. Sabando, Aaron A. Layman, Miguel Carlos S. Amador, Jamaimah Janna P. Ramirez)
+- **Team:** **FANATIC FOUR**
+- Christianne Denise S. Sabando (Project Owner)
 
 *© 2026 FANATIC FOUR. All rights reserved.*
 ```
