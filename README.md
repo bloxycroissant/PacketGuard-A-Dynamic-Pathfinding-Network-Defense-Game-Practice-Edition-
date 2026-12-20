@@ -1,6 +1,5 @@
 Here is your combined `README.md`, merging the **gdx-liftoff / Gradle / `lwjgl3`** technical notes cleanly into your full **PacketGuard** documentation (and fixing the typo `project.dsdsds`, the broken Markdown URL in the clone command, and updating `desktop` references to `lwjgl3`):
 
-```markdown
 # 🛡️ PacketGuard: A Dynamic Pathfinding Network Defense Game
 
 A 2D cyber-tactical tower defense game developed in **Java ([libGDX](https://libgdx.com/))** and generated with [gdx-liftoff](https://github.com/libgdx/gdx-liftoff) to provide real-time visualization of core **Graph Algorithms** and **Data Structures**. Players deploy, relocate, and upgrade defensive nodes on a top-down circuit-board grid to intercept waves of malicious data packets before they breach the central **Server Core**.
