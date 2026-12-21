@@ -37,7 +37,6 @@ Players and instructors can also toggle the live **Algorithm Visualizer** (`VISU
 - **Project Type:** Desktop Educational Game — Data Structures and Algorithms (DSA) Final Project
 - **Genre:** 2D Cyber-Tactical Tower Defense & Algorithm Visualizer
 - **Target Audience:** CS/IT Students, Educators, Young Learners (10+), and Strategy Gamers
-- **Instructor:** Ma’am Janice
 - **Developed By:** **FANATIC FOUR**
   - **Christianne Denise S. Sabando** *(Group Leader)* — Project Lead, UI/UX Designer & Pathfinding Architect, Backend DSA, Security & Persistence Developer, Gameplay Logic, Combat & Sandbox Developer, Educational Content, Audio/SFX & QA Lead
 
