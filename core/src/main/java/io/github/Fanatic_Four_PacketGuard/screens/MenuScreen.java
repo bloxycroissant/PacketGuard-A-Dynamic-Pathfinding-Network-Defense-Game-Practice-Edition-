@@ -669,12 +669,16 @@ public class MenuScreen implements Screen {
     private void onMenuSelect(int index) {
         Gdx.app.log("MenuScreen", "Selected: " + MENU_ITEMS[index]);
         switch (index) {
+            case 2: // 03 LESSON NOTEBOOK
+                game.setScreen(new LessonNotebookScreen(game));
+                dispose();
+                break;
             case 3: // 04 TUTORIAL BRIEFING
                 game.setScreen(new TutorialBriefingScreen(game));
                 dispose();
                 break;
             default:
-                // Wire up Story Mode (0), Freeplay (1), Lesson Notebook (2), Options (4) when ready
+                // Wire up Story Mode (0), Freeplay (1), Options (4) when ready
                 break;
         }
     }
