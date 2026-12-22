@@ -91,8 +91,8 @@ public class SplashScreen implements Screen {
             fontMicro  = makeTtf(gen, 13, TEXT_MICRO);
             gen.dispose();
         } else {
-            fontPacket = createFont(WHITE_PURE, false);
-            fontGuard  = createFont(CYAN_BRIGHT, false);
+            fontPacket = createFont(WHITE_PURE, true);
+            fontGuard  = createFont(CYAN_BRIGHT, true);
             fontSub    = createFont(TEXT_SUB, true);
             fontTag    = createFont(TEXT_TAG, true);
             fontSmall  = createFont(CYAN_BRIGHT, true);
@@ -101,8 +101,9 @@ public class SplashScreen implements Screen {
         }
 
         if (Gdx.files.internal(LOGO_PATH).exists()) {
-            logoTexture = new Texture(Gdx.files.internal(LOGO_PATH));
-            logoTexture.setFilter(TextureFilter.Linear, TextureFilter.Linear);
+            // 'true' generates mipmaps so downscaling looks smooth instead of jagged
+            logoTexture = new Texture(Gdx.files.internal(LOGO_PATH), true);
+            logoTexture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
         }
 
         for (int i = 0; i < PARTICLE_COUNT; i++) {
@@ -143,20 +144,10 @@ public class SplashScreen implements Screen {
         float introAlpha = Math.min(1f, elapsed / 0.8f);
         float pulse = 0.5f + 0.5f * MathUtils.sin(elapsed * 3.2f);
 
-        // Fullscreen toggle with F11
-        if (Gdx.input.isKeyJustPressed(Input.Keys.F11)) {
-            if (Gdx.graphics.isFullscreen()) {
-                Gdx.graphics.setWindowedMode(1280, 720);
-            } else {
-                Gdx.graphics.setFullscreenMode(Gdx.graphics.getDisplayMode());
-            }
-        }
-
         float w = Gdx.graphics.getWidth();
         float h = Gdx.graphics.getHeight();
         float cx = w / 2f;
 
-        // Avoid division/zero issues while minimized
         if (w <= 0 || h <= 0) return;
 
         // Dynamic UI scale based on current window size
@@ -259,16 +250,16 @@ public class SplashScreen implements Screen {
         sr.rect(0, scanY, w, 1.5f);
         sr.end();
 
-        // 3. Top Centered Orbital Radar Rings
-        float topLogoY = h * 0.74f + MathUtils.sin(elapsed * 1.8f) * 3.5f * uiScale;
-        drawOrbitDecor(cx, topLogoY, 92f * uiScale, uiScale, introAlpha);
+        // 3. Top Centered Orbital Radar Rings (enlarged for bigger logo)
+        float topLogoY = h * 0.75f + MathUtils.sin(elapsed * 1.8f) * 3.5f * uiScale;
+        drawOrbitDecor(cx, topLogoY, 118f * uiScale, uiScale, introAlpha);
 
         if (logoTexture == null) {
-            drawGlowingShield(cx, topLogoY, 76f * uiScale, 92f * uiScale, pulse, introAlpha);
+            drawGlowingShield(cx, topLogoY, 96f * uiScale, 116f * uiScale, pulse, introAlpha);
         }
 
-        // 4. Title positioning
-        float titleY = h * 0.535f;
+        // 4. Title positioning with crisp vector shield + checkmark
+        float titleY = h * 0.525f;
         String packetTxt = "PACKET";
         String guardTxt = "GUARD";
         layout.setText(fontPacket, packetTxt);
@@ -276,15 +267,13 @@ public class SplashScreen implements Screen {
         layout.setText(fontGuard, guardTxt);
         float guardW = layout.width;
 
-        float inlineIconSize = 68f * uiScale;
-        float gap = 14f * uiScale;
+        float inlineIconSize = 62f * uiScale;
+        float gap = 16f * uiScale;
         float totalHeaderW = inlineIconSize + gap + packetW + guardW;
         float headerStartX = cx - totalHeaderW / 2f;
 
-        if (logoTexture == null) {
-            drawGlowingShield(headerStartX + inlineIconSize / 2f, titleY - 12f * uiScale,
-                    64f * uiScale, 76f * uiScale, pulse, introAlpha);
-        }
+        drawGlowingShield(headerStartX + inlineIconSize / 2f, titleY - 10f * uiScale,
+                56f * uiScale, 68f * uiScale, pulse, introAlpha);
 
         // 5. Animated Progress Bar
         float barW = Math.min(w * 0.45f, 420f * uiScale);
@@ -368,15 +357,13 @@ public class SplashScreen implements Screen {
 
         Gdx.gl.glDisable(GL20.GL_BLEND);
 
-        // 7. Draw Logo Image & Text Overlays
+        // 7. Draw Top Logo Image & Text Overlays
         batch.begin();
 
         if (logoTexture != null) {
-            float mainSize = (132f + pulse * 4f) * uiScale;
+            float mainSize = (175f + pulse * 4f) * uiScale;
             batch.setColor(1f, 1f, 1f, introAlpha);
             batch.draw(logoTexture, cx - mainSize / 2f, topLogoY - mainSize / 2f, mainSize, mainSize);
-            batch.draw(logoTexture, headerStartX, titleY - 12f * uiScale - inlineIconSize / 2f,
-                    inlineIconSize, inlineIconSize);
             batch.setColor(Color.WHITE);
         }
 
@@ -386,14 +373,14 @@ public class SplashScreen implements Screen {
         drawRightAligned(fontMicro, "01 // GRAPH ENGINE", w - pad - 8f * uiScale, h - pad - 10f * uiScale);
         fontMicro.draw(batch, "256 // ACTIVE VERTICES", pad + 8f * uiScale, pad + 18f * uiScale);
         drawRightAligned(fontMicro, "A* // HEURISTIC READY", w - pad - 8f * uiScale, pad + 18f * uiScale);
-        drawCentered(fontMicro, "BUILD 1.0.4 // JAVA CORE EMULATION  (F11: FULLSCREEN)", cx, pad + 16f * uiScale);
+        drawCentered(fontMicro, "BUILD 1.0.4 // JAVA CORE EMULATION", cx, pad + 16f * uiScale);
 
         float textStartX = headerStartX + inlineIconSize + gap;
         fontPacket.draw(batch, packetTxt, textStartX, titleY + 12f * uiScale);
         fontGuard.draw(batch, guardTxt, textStartX + packetW, titleY + 12f * uiScale);
 
-        drawCentered(fontSub, "D Y N A M I C   N E T W O R K   D E F E N S E", cx, h * 0.46f);
-        drawCentered(fontTag, "Adaptive algorithms. Unbreakable defense.", cx, h * 0.40f);
+        drawCentered(fontSub, "D Y N A M I C   N E T W O R K   D E F E N S E", cx, h * 0.45f);
+        drawCentered(fontTag, "Adaptive algorithms. Unbreakable defense.", cx, h * 0.39f);
 
         fontSmall.draw(batch, ready ? "INITIALIZATION COMPLETE" : "INITIALIZING DEFENSE PROTOCOL",
                 barX, barY + 20f * uiScale);
