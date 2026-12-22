@@ -1,0 +1,581 @@
+package io.github.Fanatic_Four_PacketGuard.screens;
+
+import com.badlogic.gdx.Game;
+import com.badlogic.gdx.Gdx;
+import com.badlogic.gdx.Input;
+import com.badlogic.gdx.Screen;
+import com.badlogic.gdx.graphics.Color;
+import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.OrthographicCamera;
+import com.badlogic.gdx.graphics.Texture;
+import com.badlogic.gdx.graphics.Texture.TextureFilter;
+import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import com.badlogic.gdx.graphics.g2d.GlyphLayout;
+import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter;
+import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
+import com.badlogic.gdx.math.MathUtils;
+import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.viewport.ScreenViewport;
+import com.badlogic.gdx.utils.viewport.Viewport;
+
+public class MenuScreen implements Screen {
+    private final Game game;
+    private OrthographicCamera camera;
+    private Viewport viewport;
+    private SpriteBatch batch;
+    private ShapeRenderer sr;
+    private BitmapFont fontTitle, fontSub, fontMenu, fontMenuNum, fontSmall, fontMicro, fontBadge;
+    private GlyphLayout layout;
+
+    private Texture logoTexture;
+    private static final String LOGO_PATH       = "PacketGuardAssets/Logo & Assets/PacketGuard Logo.png";
+    private static final String FONT_TITLE_PATH = "PacketGuardAssets/PacketGuard Fonts/AGENCYB.TTF";
+    private static final String FONT_UI_PATH    = "PacketGuardAssets/PacketGuard Fonts/BAHNSCHRIFT.TTF";
+
+    private boolean hasTitleTtf = false;
+    private boolean hasUiTtf    = false;
+
+    private float elapsed = 0f;
+    private int selectedIndex = 0;
+    private float highlightY = 0f;
+    private boolean highlightInit = false;
+    private final Vector2 mousePos = new Vector2();
+
+    // Main Protocol Menu items
+    private static final String[] MENU_ITEMS = {
+        "STORY MODE",
+        "FREEPLAY",
+        "LESSON NOTEBOOK",
+        "TUTORIAL BRIEFING",
+        "OPTIONS"
+    };
+    private final Rectangle[] menuBounds = new Rectangle[MENU_ITEMS.length];
+
+    // Top-right utility buttons
+    private static final String[] TOP_CHIPS = {
+        "LOGIN / PROFILE",
+        "SERVER STATUS: ONLINE",
+        "LEADERBOARD"
+    };
+    private final Rectangle[] chipBounds = new Rectangle[TOP_CHIPS.length];
+    private final Rectangle helpBtnBounds = new Rectangle();
+
+    // Floating background particles (normalized 0..1)
+    private static final int PARTICLE_COUNT = 34;
+    private final float[] pX = new float[PARTICLE_COUNT];
+    private final float[] pY = new float[PARTICLE_COUNT];
+    private final float[] pSpeed = new float[PARTICLE_COUNT];
+    private final float[] pSize = new float[PARTICLE_COUNT];
+    private final float[] pPhase = new float[PARTICLE_COUNT];
+
+    // Floating diamond nodes (like the reference image)
+    private static final float[][] DIAMONDS = {
+        { 0.27f, 0.78f, 16f },
+        { 0.72f, 0.81f, 18f },
+        { 0.755f, 0.68f, 14f },
+        { 0.16f, 0.24f, 12f }
+    };
+
+    // Subtle background hexagons
+    private static final float[][] HEXAGONS = {
+        { 0.54f, 0.43f, 38f },
+        { 0.36f, 0.62f, 26f },
+        { 0.65f, 0.26f, 30f },
+        { 0.20f, 0.54f, 22f }
+    };
+
+    // Color Palette
+    private static final Color BG_LEFT      = new Color(0.025f, 0.055f, 0.085f, 1f);
+    private static final Color BG_RIGHT     = new Color(0.055f, 0.195f, 0.275f, 1f);
+    private static final Color CYAN_BRIGHT  = new Color(0.32f, 0.85f, 1f, 1f);
+    private static final Color CYAN_GLOW    = new Color(0.20f, 0.70f, 0.88f, 1f);
+    private static final Color WHITE_PURE   = new Color(0.95f, 0.98f, 1f, 1f);
+    private static final Color TEXT_MUTED   = new Color(0.58f, 0.72f, 0.80f, 1f);
+    private static final Color TEXT_DIM     = new Color(0.45f, 0.58f, 0.68f, 1f);
+    private static final Color GREEN_OK     = new Color(0.25f, 0.92f, 0.55f, 1f);
+    private static final Color PANEL_DARK   = new Color(0.04f, 0.10f, 0.15f, 0.84f);
+    private static final Color PANEL_HOVER  = new Color(0.10f, 0.34f, 0.46f, 0.90f);
+
+    public MenuScreen(Game game) {
+        this.game = game;
+        for (int i = 0; i < menuBounds.length; i++) menuBounds[i] = new Rectangle();
+        for (int i = 0; i < chipBounds.length; i++) chipBounds[i] = new Rectangle();
+    }
+
+    @Override
+    public void show() {
+        camera = new OrthographicCamera();
+        viewport = new ScreenViewport(camera);
+        viewport.apply(true);
+
+        batch = new SpriteBatch();
+        sr = new ShapeRenderer();
+        layout = new GlyphLayout();
+
+        hasTitleTtf = Gdx.files.internal(FONT_TITLE_PATH).exists();
+        hasUiTtf    = Gdx.files.internal(FONT_UI_PATH).exists();
+
+        if (hasTitleTtf) {
+            FreeTypeFontGenerator titleGen = new FreeTypeFontGenerator(Gdx.files.internal(FONT_TITLE_PATH));
+            fontTitle = makeTtf(titleGen, 92, WHITE_PURE);
+            fontMenu  = makeTtf(titleGen, 26, WHITE_PURE);
+            fontBadge = makeTtf(titleGen, 20, WHITE_PURE);
+            titleGen.dispose();
+        } else {
+            fontTitle = createFont(WHITE_PURE);
+            fontMenu  = createFont(WHITE_PURE);
+            fontBadge = createFont(WHITE_PURE);
+        }
+
+        if (hasUiTtf) {
+            FreeTypeFontGenerator uiGen = new FreeTypeFontGenerator(Gdx.files.internal(FONT_UI_PATH));
+            fontSub     = makeTtf(uiGen, 15, CYAN_BRIGHT);
+            fontMenuNum = makeTtf(uiGen, 14, TEXT_MUTED);
+            fontSmall   = makeTtf(uiGen, 13, WHITE_PURE);
+            fontMicro   = makeTtf(uiGen, 11, TEXT_DIM);
+            uiGen.dispose();
+        } else {
+            fontSub     = createFont(CYAN_BRIGHT);
+            fontMenuNum = createFont(TEXT_MUTED);
+            fontSmall   = createFont(WHITE_PURE);
+            fontMicro   = createFont(TEXT_DIM);
+        }
+
+        if (Gdx.files.internal(LOGO_PATH).exists()) {
+            logoTexture = new Texture(Gdx.files.internal(LOGO_PATH), true);
+            logoTexture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
+        }
+
+        for (int i = 0; i < PARTICLE_COUNT; i++) {
+            pX[i] = MathUtils.random(0f, 1f);
+            pY[i] = MathUtils.random(0f, 1f);
+            pSpeed[i] = MathUtils.random(0.015f, 0.05f);
+            pSize[i] = MathUtils.random(1.4f, 3.0f);
+            pPhase[i] = MathUtils.random(0f, MathUtils.PI2);
+        }
+    }
+
+    private BitmapFont makeTtf(FreeTypeFontGenerator gen, int size, Color color) {
+        FreeTypeFontParameter p = new FreeTypeFontParameter();
+        p.size = size;
+        p.color = color;
+        p.minFilter = TextureFilter.Linear;
+        p.magFilter = TextureFilter.Linear;
+        BitmapFont f = gen.generateFont(p);
+        f.setUseIntegerPositions(false);
+        return f;
+    }
+
+    private BitmapFont createFont(Color color) {
+        BitmapFont f = new BitmapFont();
+        f.getRegion().getTexture().setFilter(TextureFilter.Linear, TextureFilter.Linear);
+        f.setColor(color);
+        f.setUseIntegerPositions(false);
+        return f;
+    }
+
+    @Override
+    public void render(float delta) {
+        elapsed += delta;
+        float w = Gdx.graphics.getWidth();
+        float h = Gdx.graphics.getHeight();
+        if (w <= 0 || h <= 0) return;
+
+        float cx = w / 2f;
+        float uiScale = MathUtils.clamp(Math.min(w / 1280f, h / 720f), 0.55f, 1.35f);
+        float introAlpha = Math.min(1f, elapsed / 0.7f);
+        float pulse = 0.5f + 0.5f * MathUtils.sin(elapsed * 2.8f);
+
+        // Scale fonts dynamically
+        fontTitle.getData().setScale(hasTitleTtf ? uiScale : 4.2f * uiScale);
+        fontMenu.getData().setScale(hasTitleTtf ? uiScale : 1.3f * uiScale);
+        fontBadge.getData().setScale(hasTitleTtf ? uiScale : 1.0f * uiScale);
+        fontSub.getData().setScale(hasUiTtf ? uiScale : 0.9f * uiScale);
+        fontMenuNum.getData().setScale(hasUiTtf ? uiScale : 0.8f * uiScale);
+        fontSmall.getData().setScale(hasUiTtf ? uiScale : 0.75f * uiScale);
+        fontMicro.getData().setScale(hasUiTtf ? uiScale : 0.65f * uiScale);
+
+        // Keyboard Navigation (Up / Down / W / S)
+        if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN) || Gdx.input.isKeyJustPressed(Input.Keys.S)) {
+            selectedIndex = (selectedIndex + 1) % MENU_ITEMS.length;
+        }
+        if (Gdx.input.isKeyJustPressed(Input.Keys.UP) || Gdx.input.isKeyJustPressed(Input.Keys.W)) {
+            selectedIndex = (selectedIndex - 1 + MENU_ITEMS.length) % MENU_ITEMS.length;
+        }
+
+        // Update particles
+        for (int i = 0; i < PARTICLE_COUNT; i++) {
+            pY[i] += pSpeed[i] * delta;
+            if (pY[i] > 1.02f) {
+                pY[i] = -0.02f;
+                pX[i] = MathUtils.random(0f, 1f);
+            }
+        }
+
+        ScreenUtils.clear(BG_LEFT);
+        camera.update();
+        sr.setProjectionMatrix(camera.combined);
+        batch.setProjectionMatrix(camera.combined);
+
+        Gdx.gl.glEnable(GL20.GL_BLEND);
+        Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+
+        // 1. Diagonal Split Background (Navy Left / Teal Right)
+        float splitBottomX = w * 0.21f;
+        float splitTopX    = w * 0.43f;
+
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(BG_RIGHT);
+        sr.triangle(splitBottomX, 0, w, 0, w, h);
+        sr.triangle(splitBottomX, 0, w, h, splitTopX, h);
+
+        // Subtle dark vignette stripe on bottom bar
+        sr.setColor(0.01f, 0.025f, 0.04f, 0.85f);
+        sr.rect(0, 0, w, 34f * uiScale);
+        sr.end();
+
+        // 2. Subtle Grid & Glowing Diagonal Beam
+        sr.begin(ShapeRenderer.ShapeType.Line);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.055f * introAlpha);
+        float step = 48f * uiScale;
+        for (float x = 0; x <= w; x += step) sr.line(x, 0, x, h);
+        for (float y = 0; y <= h; y += step) sr.line(0, y, w, y);
+
+        Gdx.gl.glLineWidth(2.2f);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, (0.28f + 0.16f * pulse) * introAlpha);
+        sr.line(splitBottomX, 0, splitTopX, h);
+        Gdx.gl.glLineWidth(1f);
+
+        // Bottom bar divider line
+        sr.setColor(CYAN_GLOW.r, CYAN_GLOW.g, CYAN_GLOW.b, 0.28f * introAlpha);
+        sr.line(0, 34f * uiScale, w, 34f * uiScale);
+
+        // Faint background hexagons
+        for (int i = 0; i < HEXAGONS.length; i++) {
+            float hx = HEXAGONS[i][0] * w;
+            float hy = HEXAGONS[i][1] * h + MathUtils.sin(elapsed * 0.9f + i * 1.4f) * 8f * uiScale;
+            float hr = HEXAGONS[i][2] * uiScale;
+            float rot = elapsed * (i % 2 == 0 ? 8f : -6f) + i * 25f;
+            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.10f * introAlpha);
+            drawHexagon(hx, hy, hr, rot);
+        }
+        sr.end();
+
+        // 3. Traveling Particles & CRT Scanline
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        for (int i = 0; i < PARTICLE_COUNT; i++) {
+            float flicker = 0.35f + 0.65f * (0.5f + 0.5f * MathUtils.sin(elapsed * 2.4f + pPhase[i]));
+            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.30f * flicker * introAlpha);
+            sr.circle(pX[i] * w, pY[i] * h, pSize[i] * uiScale, 10);
+        }
+
+        // Animated dot pulse riding up the diagonal split line
+        float beamT = (elapsed * 0.28f) % 1f;
+        float bx = MathUtils.lerp(splitBottomX, splitTopX, beamT);
+        float by = h * beamT;
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.45f * introAlpha);
+        sr.circle(bx, by, 5.5f * uiScale, 14);
+        sr.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, 0.90f * introAlpha);
+        sr.circle(bx, by, 2.2f * uiScale, 12);
+
+        // Soft CRT Scanline
+        float scanY = h - ((elapsed * 95f * uiScale) % (h + 80f)) + 40f;
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.03f * introAlpha);
+        sr.rect(0, scanY - 14f * uiScale, w, 28f * uiScale);
+        sr.end();
+
+        // 4. Floating Diamond Nodes (from your reference image)
+        for (int i = 0; i < DIAMONDS.length; i++) {
+            float dx = DIAMONDS[i][0] * w;
+            float dy = DIAMONDS[i][1] * h + MathUtils.sin(elapsed * 1.5f + i * 1.7f) * 6f * uiScale;
+            float ds = DIAMONDS[i][2] * uiScale;
+            float dPulse = 0.5f + 0.5f * MathUtils.sin(elapsed * 3.0f + i);
+
+            sr.begin(ShapeRenderer.ShapeType.Filled);
+            sr.setColor(0.06f, 0.14f, 0.22f, 0.72f * introAlpha);
+            drawFilledDiamond(dx, dy, ds);
+            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, (0.55f + 0.45f * dPulse) * introAlpha);
+            sr.circle(dx, dy, 2.4f * uiScale, 10);
+            sr.end();
+
+            sr.begin(ShapeRenderer.ShapeType.Line);
+            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, (0.40f + 0.35f * dPulse) * introAlpha);
+            drawOutlineDiamond(dx, dy, ds);
+            sr.end();
+        }
+
+        // 5. Top Center Trapezoid Brand Header: "FANATIC FOUR GAMES"
+        float trapWTop = 300f * uiScale;
+        float trapWBot = 240f * uiScale;
+        float trapH    = 46f * uiScale;
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(0.04f, 0.09f, 0.14f, 0.90f * introAlpha);
+        sr.triangle(cx - trapWTop / 2f, h, cx + trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH);
+        sr.triangle(cx - trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH, cx - trapWBot / 2f, h - trapH);
+        sr.end();
+
+        sr.begin(ShapeRenderer.ShapeType.Line);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.65f * introAlpha);
+        sr.line(cx - trapWBot / 2f, h - trapH, cx + trapWBot / 2f, h - trapH);
+        sr.line(cx - trapWTop / 2f, h, cx - trapWBot / 2f, h - trapH);
+        sr.line(cx + trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH);
+        sr.end();
+
+        // 6. Hero Logo Glow & Rotating Orbital Rings
+        float logoY = h * 0.755f + MathUtils.sin(elapsed * 1.9f) * 3.5f * uiScale;
+        float orbitR = 96f * uiScale;
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        for (int i = 4; i >= 1; i--) {
+            float glowR = orbitR * (0.75f + i * 0.35f);
+            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, (0.022f + 0.01f * pulse) * introAlpha);
+            sr.circle(cx, logoY, glowR, 40);
+        }
+        sr.end();
+
+        sr.begin(ShapeRenderer.ShapeType.Line);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.30f * introAlpha);
+        sr.circle(cx, logoY, orbitR, 64);
+        float rotA = (elapsed * 38f) % 360f;
+        float rotB = (-elapsed * 28f) % 360f;
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.55f * introAlpha);
+        sr.arc(cx, logoY, orbitR * 1.12f, rotA, 55f, 20);
+        sr.arc(cx, logoY, orbitR * 1.12f, rotA + 180f, 55f, 20);
+        sr.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, 0.25f * introAlpha);
+        sr.arc(cx, logoY, orbitR * 0.88f, rotB, 65f, 20);
+        sr.end();
+
+        // 7. Top-Right Utility Chips
+        float chipW = 162f * uiScale;
+        float chipH = 26f * uiScale;
+        float chipGap = 7f * uiScale;
+        float chipRightX = w - 26f * uiScale;
+        float chipStartY = h - 42f * uiScale;
+
+        mousePos.set(Gdx.input.getX(), Gdx.input.getY());
+        viewport.unproject(mousePos);
+
+        for (int i = 0; i < TOP_CHIPS.length; i++) {
+            float cyPos = chipStartY - i * (chipH + chipGap);
+            float cxPos = chipRightX - chipW;
+            chipBounds[i].set(cxPos, cyPos, chipW, chipH);
+            boolean chipHover = chipBounds[i].contains(mousePos.x, mousePos.y);
+
+            sr.begin(ShapeRenderer.ShapeType.Filled);
+            sr.setColor(chipHover ? PANEL_HOVER : PANEL_DARK);
+            sr.rect(cxPos, cyPos, chipW, chipH);
+            sr.end();
+
+            sr.begin(ShapeRenderer.ShapeType.Line);
+            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, (chipHover ? 0.9f : 0.35f) * introAlpha);
+            sr.rect(cxPos, cyPos, chipW, chipH);
+            sr.end();
+        }
+
+        // 8. Protocol Menu Stack (01 STORY MODE .. 05 OPTIONS)
+        float menuW = Math.min(w * 0.44f, 510f * uiScale);
+        float rowH  = 46f * uiScale;
+        float menuX = cx - menuW / 2f;
+        float menuTopY = h * 0.345f;
+
+        for (int i = 0; i < MENU_ITEMS.length; i++) {
+            float ry = menuTopY - (i + 1) * rowH;
+            menuBounds[i].set(menuX, ry, menuW, rowH);
+            if (menuBounds[i].contains(mousePos.x, mousePos.y)) {
+                selectedIndex = i;
+            }
+        }
+
+        // Smoothly glide the active highlight bar toward selectedIndex
+        float targetY = menuTopY - (selectedIndex + 1) * rowH;
+        if (!highlightInit) {
+            highlightY = targetY;
+            highlightInit = true;
+        } else {
+            highlightY = MathUtils.lerp(highlightY, targetY, Math.min(1f, delta * 14f));
+        }
+
+        // Draw menu panel background rows
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(PANEL_DARK.r, PANEL_DARK.g, PANEL_DARK.b, 0.88f * introAlpha);
+        sr.rect(menuX, menuTopY - MENU_ITEMS.length * rowH, menuW, MENU_ITEMS.length * rowH);
+
+        // Glowing sliding highlight bar
+        sr.setColor(0.11f, 0.44f, 0.58f, (0.85f + 0.12f * pulse) * introAlpha);
+        sr.rect(menuX, highlightY, menuW, rowH);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, introAlpha);
+        sr.rect(menuX, highlightY, 4.5f * uiScale, rowH);
+        sr.end();
+
+        sr.begin(ShapeRenderer.ShapeType.Line);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.38f * introAlpha);
+        sr.rect(menuX, menuTopY - MENU_ITEMS.length * rowH, menuW, MENU_ITEMS.length * rowH);
+        for (int i = 1; i < MENU_ITEMS.length; i++) {
+            float ly = menuTopY - i * rowH;
+            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.18f * introAlpha);
+            sr.line(menuX, ly, menuX + menuW, ly);
+        }
+        // Bright border around active selection
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.90f * introAlpha);
+        sr.rect(menuX, highlightY, menuW, rowH);
+        sr.end();
+
+        // Bottom-right status green dot + Help '?' circle
+        float helpR = 11f * uiScale;
+        float helpX = w - 22f * uiScale;
+        float helpY = 17f * uiScale;
+        helpBtnBounds.set(helpX - helpR, helpY - helpR, helpR * 2f, helpR * 2f);
+
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(GREEN_OK.r, GREEN_OK.g, GREEN_OK.b, (0.3f * pulse) * introAlpha);
+        sr.circle(w - 134f * uiScale, 17f * uiScale, 5.5f * uiScale, 12);
+        sr.setColor(GREEN_OK.r, GREEN_OK.g, GREEN_OK.b, introAlpha);
+        sr.circle(w - 134f * uiScale, 17f * uiScale, 2.8f * uiScale, 12);
+        sr.end();
+
+        sr.begin(ShapeRenderer.ShapeType.Line);
+        sr.setColor(TEXT_MUTED.r, TEXT_MUTED.g, TEXT_MUTED.b, 0.7f * introAlpha);
+        sr.circle(helpX, helpY, helpR, 20);
+        sr.end();
+
+        Gdx.gl.glDisable(GL20.GL_BLEND);
+
+        // 9. Draw Logo Texture & Crisp Text
+        batch.begin();
+
+        // Top Center Brand Text
+        drawCentered(fontBadge, "FANATIC FOUR", cx, h - 11f * uiScale);
+        drawCentered(fontMicro, "GAMES", cx, h - 30f * uiScale);
+
+        // Hero PacketGuard Mascot Logo
+        if (logoTexture != null) {
+            float logoSize = (148f + pulse * 4f) * uiScale;
+            batch.setColor(1f, 1f, 1f, introAlpha);
+            batch.draw(logoTexture, cx - logoSize / 2f, logoY - logoSize / 2f, logoSize, logoSize);
+            batch.setColor(Color.WHITE);
+        }
+
+        // Main Title & Subtitle
+        fontTitle.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, introAlpha);
+        drawCentered(fontTitle, "PACKETGUARD", cx, h * 0.56f);
+
+        fontSub.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.90f * introAlpha);
+        drawCentered(fontSub, "A  DYNAMIC  PATHFINDING  NETWORK  DEFENSE  GAME", cx, h * 0.455f);
+
+        // Menu Header
+        fontMicro.setColor(TEXT_MUTED.r, TEXT_MUTED.g, TEXT_MUTED.b, introAlpha);
+        drawCentered(fontMicro, "SELECT PROTOCOL", cx, menuTopY + 18f * uiScale);
+
+        // Menu Items
+        for (int i = 0; i < MENU_ITEMS.length; i++) {
+            boolean active = (i == selectedIndex);
+            float ry = menuTopY - (i + 1) * rowH;
+            float textY = ry + rowH * 0.67f;
+
+            fontMenuNum.setColor(active ? WHITE_PURE : TEXT_DIM);
+            fontMenuNum.draw(batch, String.format("%02d", i + 1), menuX + 24f * uiScale, ry + rowH * 0.61f);
+
+            fontMenu.setColor(active ? WHITE_PURE : new Color(0.68f, 0.78f, 0.85f, introAlpha));
+            drawCentered(fontMenu, MENU_ITEMS[i], cx, textY);
+
+            float chevronOffset = active ? MathUtils.sin(elapsed * 6f) * 3f * uiScale : 0f;
+            fontMenu.setColor(active ? CYAN_BRIGHT : TEXT_DIM);
+            fontMenu.draw(batch, ">", menuX + menuW - 26f * uiScale + chevronOffset, textY);
+        }
+
+        // Top-right chip labels
+        for (int i = 0; i < TOP_CHIPS.length; i++) {
+            Rectangle b = chipBounds[i];
+            fontSmall.setColor(i == 1 ? GREEN_OK : WHITE_PURE);
+            drawCentered(fontSmall, TOP_CHIPS[i], b.x + b.width / 2f, b.y + b.height * 0.69f);
+        }
+
+        // Bottom Status Bar text
+        fontMicro.setColor(TEXT_MUTED.r, TEXT_MUTED.g, TEXT_MUTED.b, introAlpha);
+        fontMicro.draw(batch, "ENTER  SELECT     UP / DOWN  NAVIGATE", 22f * uiScale, 21f * uiScale);
+        drawRightAligned(fontMicro, "OPERATOR: CADET_07", w - 150f * uiScale, 21f * uiScale);
+        fontMicro.setColor(GREEN_OK.r, GREEN_OK.g, GREEN_OK.b, introAlpha);
+        drawRightAligned(fontMicro, "NETWORK ONLINE", w - 42f * uiScale, 21f * uiScale);
+        fontSmall.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, introAlpha);
+        drawCentered(fontSmall, "?", helpX, helpY + 5f * uiScale);
+
+        batch.end();
+
+        // Handle Selection Action (Enter / Space / Click)
+        boolean clickedSelected = Gdx.input.justTouched() && menuBounds[selectedIndex].contains(mousePos.x, mousePos.y);
+        if (clickedSelected || Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+            onMenuSelect(selectedIndex);
+        }
+    }
+
+    private void onMenuSelect(int index) {
+        Gdx.app.log("TitleScreen", "Selected: " + MENU_ITEMS[index]);
+        // TODO: Wire up each mode when its screen is ready:
+        // switch (index) {
+        //     case 0: game.setScreen(new StoryScreen(game)); break;
+        //     case 1: game.setScreen(new FreeplayScreen(game)); break;
+        //     case 2: game.setScreen(new NotebookScreen(game)); break;
+        //     case 3: game.setScreen(new TutorialScreen(game)); break;
+        //     case 4: game.setScreen(new OptionsScreen(game)); break;
+        // }
+    }
+
+    private void drawHexagon(float cx, float cy, float r, float degOffset) {
+        for (int i = 0; i < 6; i++) {
+            float a1 = MathUtils.degreesToRadians * (degOffset + i * 60f);
+            float a2 = MathUtils.degreesToRadians * (degOffset + (i + 1) * 60f);
+            sr.line(cx + MathUtils.cos(a1) * r, cy + MathUtils.sin(a1) * r,
+                    cx + MathUtils.cos(a2) * r, cy + MathUtils.sin(a2) * r);
+        }
+    }
+
+    private void drawFilledDiamond(float cx, float cy, float s) {
+        sr.triangle(cx, cy + s, cx + s, cy, cx, cy - s);
+        sr.triangle(cx, cy + s, cx, cy - s, cx - s, cy);
+    }
+
+    private void drawOutlineDiamond(float cx, float cy, float s) {
+        sr.line(cx, cy + s, cx + s, cy);
+        sr.line(cx + s, cy, cx, cy - s);
+        sr.line(cx, cy - s, cx - s, cy);
+        sr.line(cx - s, cy, cx, cy + s);
+    }
+
+    private void drawCentered(BitmapFont font, String text, float cx, float y) {
+        layout.setText(font, text);
+        font.draw(batch, text, cx - layout.width / 2f, y);
+    }
+
+    private void drawRightAligned(BitmapFont font, String text, float rx, float y) {
+        layout.setText(font, text);
+        font.draw(batch, text, rx - layout.width, y);
+    }
+
+    @Override
+    public void resize(int width, int height) {
+        viewport.update(width, height, true);
+    }
+
+    @Override public void pause() {}
+    @Override public void resume() {}
+    @Override public void hide() {}
+
+    @Override
+    public void dispose() {
+        batch.dispose();
+        sr.dispose();
+        fontTitle.dispose();
+        fontSub.dispose();
+        fontMenu.dispose();
+        fontMenuNum.dispose();
+        fontSmall.dispose();
+        fontMicro.dispose();
+        fontBadge.dispose();
+        if (logoTexture != null) {
+            logoTexture.dispose();
+        }
+    }
+}
