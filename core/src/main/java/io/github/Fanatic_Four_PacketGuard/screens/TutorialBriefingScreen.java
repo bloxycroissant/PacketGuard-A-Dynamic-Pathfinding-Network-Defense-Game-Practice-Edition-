@@ -18,6 +18,7 @@ import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
 import com.badlogic.gdx.math.Vector2;
+import com.badlogic.gdx.utils.Align;
 import com.badlogic.gdx.utils.ScreenUtils;
 import com.badlogic.gdx.utils.viewport.ScreenViewport;
 import com.badlogic.gdx.utils.viewport.Viewport;
@@ -32,8 +33,10 @@ public class TutorialBriefingScreen implements Screen {
     private GlyphLayout layout;
 
     private Texture logoTexture;
+    private Texture pingTexture;
     private static final String LOGO_PATH       = "PacketGuardAssets/Logo & Assets/PacketGuard Logo.png";
-    private static final String FONT_TITLE_PATH = "PacketGuardAssets/PacketGuard Fonts/AGENCYB.TTF";
+    private static final String PING_PATH       = "PacketGuardAssets/Logo & Assets/Ping the PacketBot.png";
+    private static final String FONT_TITLE_PATH = "PacketGuardAssets/PacketGuard Fonts/AGENCYR.TTF";
     private static final String FONT_UI_PATH    = "PacketGuardAssets/PacketGuard Fonts/BAHNSCHRIFT.TTF";
     private boolean hasTitleTtf = false;
     private boolean hasUiTtf    = false;
@@ -44,22 +47,14 @@ public class TutorialBriefingScreen implements Screen {
     private final Vector2 mousePos = new Vector2();
 
     // Attacker Simulation State
-    private boolean simRunning = false;
-    private float simProgress = 0f;
+    private boolean simRunning = true;
+    private float simProgress = 0.0f;
     private float threatIntegrity = 100f;
     private float coreIntegrity = 100f;
     private float towerPulse = 0f;
-    private String simStatus = "READY";
+    private String simStatus = "ACTIVE ATTACK : MALWARE INBOUND";
 
-    // Ambient falling cyber tokens
-    private static final String[] STREAM_TOKENS = {
-        "01", "10", "FF", "A*", "443", "SYN", "ACK", "0x7F", "TLS", "256", "IDS", "FW"
-    };
-    private static final int STREAM_COUNT = 16;
-    private final float[] sX = new float[STREAM_COUNT];
-    private final float[] sY = new float[STREAM_COUNT];
-    private final float[] sSpeed = new float[STREAM_COUNT];
-    private final int[] sToken = new int[STREAM_COUNT];
+    private static final float[] PACKET_OFFSETS = { 0.00f, 0.22f, 0.40f, 0.60f };
 
     // Interactive bounds
     private final Rectangle backToCmdBounds = new Rectangle();
@@ -71,7 +66,7 @@ public class TutorialBriefingScreen implements Screen {
     private final Rectangle runPacketBtnBounds = new Rectangle();
     private final Rectangle resetBtnBounds = new Rectangle();
 
-    // Hybrid Cybersecurity Palette (synced with SplashScreen & MenuScreen)
+    // Hybrid Cybersecurity Palette
     private static final Color BG_LEFT      = new Color(0.016f, 0.040f, 0.068f, 1f);
     private static final Color BG_RIGHT     = new Color(0.036f, 0.125f, 0.185f, 1f);
     private static final Color PANEL_DARK   = new Color(0.025f, 0.072f, 0.112f, 0.94f);
@@ -81,16 +76,17 @@ public class TutorialBriefingScreen implements Screen {
     private static final Color CYAN_GLOW    = new Color(0.20f, 0.70f, 0.88f, 1f);
     private static final Color EMERALD_OK   = new Color(0.18f, 0.90f, 0.64f, 1f);
     private static final Color AMBER_WARN   = new Color(1.00f, 0.78f, 0.18f, 1f);
-    private static final Color ORANGE_ROUTE = new Color(1.00f, 0.56f, 0.22f, 1f);
+    private static final Color ORANGE_ROUTE = new Color(1.00f, 0.48f, 0.22f, 1f);
     private static final Color RED_ALERT    = new Color(0.95f, 0.28f, 0.34f, 1f);
+    private static final Color RED_SHELL    = new Color(0.38f, 0.07f, 0.09f, 1f);
     private static final Color PURPLE_NODE  = new Color(0.72f, 0.44f, 0.98f, 1f);
     private static final Color WHITE_PURE   = new Color(0.95f, 0.98f, 1f, 1f);
     private static final Color TEXT_MUTED   = new Color(0.68f, 0.80f, 0.88f, 1f);
     private static final Color TEXT_DIM     = new Color(0.45f, 0.58f, 0.68f, 1f);
 
-    // Exact Reference Copy (Steps 01 - 04)
+    // Clean ASCII-safe Reference Copy (no missing glyph boxes!)
     private static final String[] TAB_LABELS = {
-        "TARGET DEFENSE", "NODE DEPLOYMENT", "REROUTE & COMBAT", "ALGORITHM VISUALIZER"
+        "TARGET DEFENSE", "NODE DEPLOYMENT", "REROUTE & COMBAT", "ALGO VISUALIZER"
     };
     private static final String[] PANEL_TITLES = {
         "TUTORIAL BRIEFING: TARGET DEFENSE",
@@ -124,9 +120,15 @@ public class TutorialBriefingScreen implements Screen {
     };
     private static final String[] PACKETBOT_TIPS = {
         "Every open tile is a graph vertex. Connected vertices form the route into the Core.",
-        "Accepted nodes increase traversal cost. Illegal full-wall placements preserve bandwidth and are rejected.",
-        "A longer route is useful only when it keeps packets exposed to damage and slowing effects.",
-        "Compare open-list size, explored vertices, path cost, and path length before entering the mission."
+        "Accepted nodes increase traversal cost. Full-wall placements preserve bandwidth.",
+        "A longer route is useful only when it keeps packets exposed to slowing effects.",
+        "Compare open-list size, explored vertices, path cost, and path length first."
+    };
+    private static final String[] PING_BUBBLE_LINES = {
+        "Hi Cadet! Active attack inbound - follow the orange route to the Server Core!",
+        "Tip: A Firewall raises edge weight, pushing threats onto the longer path!",
+        "Overlap Antivirus & Encryption ranges to drain Malware before it breaches!",
+        "Yellow tiles show the A* frontier - expanding the lowest F = g + h cost first!"
     };
     private static final String[][] NODE_NAMES = {
         { "Firewall", "Antivirus" },
@@ -160,32 +162,33 @@ public class TutorialBriefingScreen implements Screen {
         hasTitleTtf = Gdx.files.internal(FONT_TITLE_PATH).exists();
         hasUiTtf    = Gdx.files.internal(FONT_UI_PATH).exists();
 
+        // Generate all TTFs at 2x resolution with mipmaps so text is razor-sharp (never pixelated)
         if (hasTitleTtf) {
             FreeTypeFontGenerator titleGen = new FreeTypeFontGenerator(Gdx.files.internal(FONT_TITLE_PATH));
-            fontHeader     = makeTtf(titleGen, 26, WHITE_PURE);
-            fontPanelTitle = makeTtf(titleGen, 20, WHITE_PURE);
-            fontBtn        = makeTtf(titleGen, 14, WHITE_PURE);
+            fontHeader     = makeCrispTtf(titleGen, 52, WHITE_PURE);
+            fontPanelTitle = makeCrispTtf(titleGen, 40, WHITE_PURE);
+            fontBtn        = makeCrispTtf(titleGen, 30, WHITE_PURE);
             titleGen.dispose();
         } else {
-            fontHeader     = createFont(WHITE_PURE);
-            fontPanelTitle = createFont(WHITE_PURE);
-            fontBtn        = createFont(WHITE_PURE);
+            fontHeader     = createFallbackFont(WHITE_PURE);
+            fontPanelTitle = createFallbackFont(WHITE_PURE);
+            fontBtn        = createFallbackFont(WHITE_PURE);
         }
 
         if (hasUiTtf) {
             FreeTypeFontGenerator uiGen = new FreeTypeFontGenerator(Gdx.files.internal(FONT_UI_PATH));
-            fontStepTitle = makeTtf(uiGen, 15, WHITE_PURE);
-            fontBody      = makeTtf(uiGen, 12, TEXT_MUTED);
-            fontSmall     = makeTtf(uiGen, 11, WHITE_PURE);
-            fontMicro     = makeTtf(uiGen, 10, TEXT_MUTED);
-            fontCode      = makeTtf(uiGen, 9, CYAN_GLOW);
+            fontStepTitle = makeCrispTtf(uiGen, 30, WHITE_PURE);
+            fontBody      = makeCrispTtf(uiGen, 24, TEXT_MUTED);
+            fontSmall     = makeCrispTtf(uiGen, 22, WHITE_PURE);
+            fontMicro     = makeCrispTtf(uiGen, 20, TEXT_MUTED);
+            fontCode      = makeCrispTtf(uiGen, 19, CYAN_GLOW);
             uiGen.dispose();
         } else {
-            fontStepTitle = createFont(WHITE_PURE);
-            fontBody      = createFont(TEXT_MUTED);
-            fontSmall     = createFont(WHITE_PURE);
-            fontMicro     = createFont(TEXT_MUTED);
-            fontCode      = createFont(CYAN_GLOW);
+            fontStepTitle = createFallbackFont(WHITE_PURE);
+            fontBody      = createFallbackFont(TEXT_MUTED);
+            fontSmall     = createFallbackFont(WHITE_PURE);
+            fontMicro     = createFallbackFont(TEXT_MUTED);
+            fontCode      = createFallbackFont(CYAN_GLOW);
         }
 
         if (Gdx.files.internal(LOGO_PATH).exists()) {
@@ -193,26 +196,26 @@ public class TutorialBriefingScreen implements Screen {
             logoTexture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
         }
 
-        for (int i = 0; i < STREAM_COUNT; i++) {
-            sX[i] = MathUtils.random(0.01f, 0.96f);
-            sY[i] = MathUtils.random(0.08f, 0.94f);
-            sSpeed[i] = MathUtils.random(0.03f, 0.08f);
-            sToken[i] = MathUtils.random(0, STREAM_TOKENS.length - 1);
+        if (Gdx.files.internal(PING_PATH).exists()) {
+            pingTexture = new Texture(Gdx.files.internal(PING_PATH), true);
+            pingTexture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
         }
     }
 
-    private BitmapFont makeTtf(FreeTypeFontGenerator gen, int size, Color color) {
+    private BitmapFont makeCrispTtf(FreeTypeFontGenerator gen, int hiResSize, Color color) {
         FreeTypeFontParameter p = new FreeTypeFontParameter();
-        p.size = size;
+        p.size = hiResSize;
         p.color = color;
-        p.minFilter = TextureFilter.Linear;
+        p.genMipMaps = true;
+        p.minFilter = TextureFilter.MipMapLinearLinear;
         p.magFilter = TextureFilter.Linear;
+        p.hinting = FreeTypeFontGenerator.Hinting.Full;
         BitmapFont f = gen.generateFont(p);
         f.setUseIntegerPositions(false);
         return f;
     }
 
-    private BitmapFont createFont(Color color) {
+    private BitmapFont createFallbackFont(Color color) {
         BitmapFont f = new BitmapFont();
         f.getRegion().getTexture().setFilter(TextureFilter.Linear, TextureFilter.Linear);
         f.setColor(color);
@@ -220,13 +223,26 @@ public class TutorialBriefingScreen implements Screen {
         return f;
     }
 
-    private void resetSimulation() {
-        simRunning = false;
+    private void resetSimulation(boolean autoRun) {
+        simRunning = autoRun;
         simProgress = 0f;
         threatIntegrity = 100f;
         coreIntegrity = 100f;
         towerPulse = 0f;
-        simStatus = "READY";
+        simStatus = autoRun ? "ACTIVE ATTACK : MALWARE INBOUND" : "SIMULATION PAUSED : READY";
+    }
+
+    private String getPingDialogue() {
+        if (!simRunning && threatIntegrity <= 0f) {
+            return "Awesome! Threat neutralized before reaching the Server Core!";
+        }
+        if (!simRunning) {
+            return "Paused! Click RUN TEST PACKET to watch the Malware wave move.";
+        }
+        if (currentStep >= 1 && towerPulse > 0.2f) {
+            return "Zap! Our defense node is locking on and draining Threat Integrity!";
+        }
+        return PING_BUBBLE_LINES[currentStep];
     }
 
     @Override
@@ -234,32 +250,18 @@ public class TutorialBriefingScreen implements Screen {
         elapsed += delta;
         if (towerPulse > 0f) towerPulse = Math.max(0f, towerPulse - delta * 2.5f);
 
-        // Update interactive attacker simulation
         if (simRunning) {
-            float speed = (currentStep == 0) ? 0.30f : (currentStep == 1 ? 0.24f : (currentStep == 2 ? 0.20f : 0.22f));
-            simProgress += delta * speed;
-
-            // Fire defense node laser when packet is in central attack zone
-            if (currentStep >= 1 && simProgress > 0.28f && simProgress < 0.72f) {
-                float dps = (currentStep == 1) ? 18f : (currentStep == 2 ? 42f : 32f);
+            simProgress = (simProgress + delta * 0.14f) % 1f;
+            if (currentStep >= 1) {
+                float dps = (currentStep == 1) ? 8f : (currentStep == 2 ? 16f : 12f);
                 threatIntegrity = Math.max(0f, threatIntegrity - delta * dps);
-                towerPulse = 1f;
-                simStatus = "INTERCEPTING";
-            } else {
-                simStatus = "BREACHING";
-            }
-
-            if (threatIntegrity <= 0f) {
-                simStatus = "NEUTRALIZED";
-                simRunning = false;
-            } else if (simProgress >= 1f) {
-                coreIntegrity = Math.max(0f, coreIntegrity - (currentStep == 0 ? 25f : 10f));
-                simProgress = 0f;
-                threatIntegrity = 100f;
-                if (coreIntegrity <= 0f) {
-                    simStatus = "CORE BREACHED";
-                    simRunning = false;
+                towerPulse = 0.5f + 0.5f * MathUtils.sin(elapsed * 8f);
+                simStatus = "ACTIVE ATTACK : DEFENSE INTERCEPTING";
+                if (threatIntegrity <= 0f) {
+                    threatIntegrity = 100f;
                 }
+            } else {
+                simStatus = "ACTIVE ATTACK : MALWARE INBOUND";
             }
         }
 
@@ -271,14 +273,15 @@ public class TutorialBriefingScreen implements Screen {
         float uiScale = MathUtils.clamp(Math.min(w / 1280f, h / 720f), 0.55f, 1.35f);
         float pulse = 0.5f + 0.5f * MathUtils.sin(elapsed * 3.0f);
 
-        fontHeader.getData().setScale(hasTitleTtf ? uiScale : 1.3f * uiScale);
-        fontPanelTitle.getData().setScale(hasTitleTtf ? uiScale : 1.1f * uiScale);
-        fontBtn.getData().setScale(hasTitleTtf ? uiScale : 0.82f * uiScale);
-        fontStepTitle.getData().setScale(hasUiTtf ? uiScale : 0.88f * uiScale);
-        fontBody.getData().setScale(hasUiTtf ? uiScale : 0.74f * uiScale);
-        fontSmall.getData().setScale(hasUiTtf ? uiScale : 0.70f * uiScale);
-        fontMicro.getData().setScale(hasUiTtf ? uiScale : 0.64f * uiScale);
-        fontCode.getData().setScale(hasUiTtf ? uiScale : 0.60f * uiScale);
+        // Downscale 2x hi-res fonts by 0.5f for razor-sharp anti-aliased rendering
+        fontHeader.getData().setScale(hasTitleTtf ? 0.50f * uiScale : 1.3f * uiScale);
+        fontPanelTitle.getData().setScale(hasTitleTtf ? 0.50f * uiScale : 1.1f * uiScale);
+        fontBtn.getData().setScale(hasTitleTtf ? 0.50f * uiScale : 0.82f * uiScale);
+        fontStepTitle.getData().setScale(hasUiTtf ? 0.50f * uiScale : 0.88f * uiScale);
+        fontBody.getData().setScale(hasUiTtf ? 0.50f * uiScale : 0.74f * uiScale);
+        fontSmall.getData().setScale(hasUiTtf ? 0.50f * uiScale : 0.70f * uiScale);
+        fontMicro.getData().setScale(hasUiTtf ? 0.50f * uiScale : 0.64f * uiScale);
+        fontCode.getData().setScale(hasUiTtf ? 0.50f * uiScale : 0.60f * uiScale);
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.ESCAPE)) {
             goBackToMenu();
@@ -287,21 +290,12 @@ public class TutorialBriefingScreen implements Screen {
         if (Gdx.input.isKeyJustPressed(Input.Keys.RIGHT) && currentStep < 3) {
             currentStep++;
             selectedNodeCard = 0;
-            resetSimulation();
+            resetSimulation(true);
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.LEFT) && currentStep > 0) {
             currentStep--;
             selectedNodeCard = 0;
-            resetSimulation();
-        }
-
-        for (int i = 0; i < STREAM_COUNT; i++) {
-            sY[i] -= sSpeed[i] * delta;
-            if (sY[i] < 0.05f) {
-                sY[i] = 0.94f;
-                sX[i] = MathUtils.random(0.01f, 0.96f);
-                sToken[i] = MathUtils.random(0, STREAM_TOKENS.length - 1);
-            }
+            resetSimulation(true);
         }
 
         mousePos.set(Gdx.input.getX(), Gdx.input.getY());
@@ -329,12 +323,12 @@ public class TutorialBriefingScreen implements Screen {
         sr.rect(0, 0, w, botBarH);
 
         float scanY = h - ((elapsed * 85f * uiScale) % (h + 60f)) + 30f;
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.028f);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.025f);
         sr.rect(0, scanY - 12f * uiScale, w, 24f * uiScale);
         sr.end();
 
         sr.begin(ShapeRenderer.ShapeType.Line);
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.045f);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.042f);
         float step = 46f * uiScale;
         for (float x = 0; x <= w; x += step) sr.line(x, 0, x, h);
         for (float y = 0; y <= h; y += step) sr.line(0, y, w, y);
@@ -374,16 +368,48 @@ public class TutorialBriefingScreen implements Screen {
         drawChamferRect(backToCmdBounds.x, backToCmdBounds.y, chipW, chipH, 6f * uiScale);
         sr.end();
 
-        // 3. LEFT SIDE: Exact Reference Graph + Interactive Attacker
-        drawLeftGraphScene(w, h, uiScale, pulse);
+        // 3. LEFT SIDE: Framed Tactical Circuit Canvas
+        float frameX = 48f * uiScale;
+        float frameY = botBarH + 92f * uiScale;
+        float frameW = Math.min(w * 0.485f, 610f * uiScale);
+        float frameH = h - topBarH - frameY - 68f * uiScale;
+        drawFramedCircuitScene(frameX, frameY, frameW, frameH, uiScale, pulse);
 
-        // 4. LEFT BOTTOM: Telemetry & Attacker Controls Panel (Matches Screenshot)
-        float simBoxW = 292f * uiScale;
-        float simBoxH = 72f * uiScale;
-        float simBoxX = w * 0.34f - simBoxW / 2f;
-        float simBoxY = botBarH + 14f * uiScale;
-        runPacketBtnBounds.set(simBoxX + 10f * uiScale, simBoxY + 9f * uiScale, 180f * uiScale, 25f * uiScale);
-        resetBtnBounds.set(simBoxX + 198f * uiScale, simBoxY + 9f * uiScale, 84f * uiScale, 25f * uiScale);
+        // 4. LEFT BOTTOM: Ping the PacketBot + Speech Bubble + Controls
+        float botAvatarX = 68f * uiScale;
+        float botAvatarY = botBarH + 44f * uiScale + MathUtils.sin(elapsed * 2.5f) * 2.5f * uiScale;
+        float bubbleX = 114f * uiScale;
+        float bubbleY = botBarH + 18f * uiScale;
+        float bubbleW = 248f * uiScale;
+        float bubbleH = 54f * uiScale;
+
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(0.025f, 0.088f, 0.138f, 0.96f);
+        drawChamferFill(bubbleX, bubbleY, bubbleW, bubbleH, 8f * uiScale);
+        sr.triangle(bubbleX, bubbleY + 14f * uiScale,
+                    bubbleX, bubbleY + 28f * uiScale,
+                    bubbleX - 14f * uiScale, bubbleY + 20f * uiScale);
+        sr.setColor(CYAN_BRIGHT);
+        sr.rect(bubbleX, bubbleY, 3.5f * uiScale, bubbleH);
+
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.16f + 0.08f * pulse);
+        sr.circle(botAvatarX, botAvatarY, 34f * uiScale, 28);
+        sr.end();
+
+        sr.begin(ShapeRenderer.ShapeType.Line);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.78f);
+        drawChamferRect(bubbleX, bubbleY, bubbleW, bubbleH, 8f * uiScale);
+        sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.75f);
+        sr.circle(botAvatarX, botAvatarY, 31f * uiScale, 28);
+        sr.end();
+
+        // Telemetry & Attacker Controls Panel
+        float simBoxW = 286f * uiScale;
+        float simBoxH = 68f * uiScale;
+        float simBoxX = bubbleX + bubbleW + 14f * uiScale;
+        float simBoxY = botBarH + 12f * uiScale;
+        runPacketBtnBounds.set(simBoxX + 10f * uiScale, simBoxY + 8f * uiScale, 176f * uiScale, 24f * uiScale);
+        resetBtnBounds.set(simBoxX + 194f * uiScale, simBoxY + 8f * uiScale, 82f * uiScale, 24f * uiScale);
         boolean runHover = runPacketBtnBounds.contains(mousePos.x, mousePos.y);
         boolean rstHover = resetBtnBounds.contains(mousePos.x, mousePos.y);
 
@@ -391,17 +417,16 @@ public class TutorialBriefingScreen implements Screen {
         sr.setColor(PANEL_DARK);
         drawChamferFill(simBoxX, simBoxY, simBoxW, simBoxH, 8f * uiScale);
 
-        // Mini progress bars for Threat Integrity (Red) & Core Integrity (Emerald)
-        float mbY = simBoxY + 42f * uiScale;
-        float mbW = 78f * uiScale;
+        float mbY = simBoxY + 38f * uiScale;
+        float mbW = 74f * uiScale;
         float mbH = 5f * uiScale;
         sr.setColor(0.08f, 0.14f, 0.19f, 1f);
-        sr.rect(simBoxX + 106f * uiScale, mbY, mbW, mbH);
-        sr.rect(simBoxX + 202f * uiScale, mbY, mbW, mbH);
+        sr.rect(simBoxX + 104f * uiScale, mbY, mbW, mbH);
+        sr.rect(simBoxX + 198f * uiScale, mbY, mbW, mbH);
         sr.setColor(RED_ALERT);
-        sr.rect(simBoxX + 106f * uiScale, mbY, mbW * (threatIntegrity / 100f), mbH);
+        sr.rect(simBoxX + 104f * uiScale, mbY, mbW * (threatIntegrity / 100f), mbH);
         sr.setColor(EMERALD_OK);
-        sr.rect(simBoxX + 202f * uiScale, mbY, mbW * (coreIntegrity / 100f), mbH);
+        sr.rect(simBoxX + 198f * uiScale, mbY, mbW * (coreIntegrity / 100f), mbH);
 
         sr.setColor(simRunning || runHover ? new Color(0.14f, 0.46f, 0.60f, 0.96f) : new Color(0.06f, 0.22f, 0.30f, 0.92f));
         drawChamferFill(runPacketBtnBounds.x, runPacketBtnBounds.y, runPacketBtnBounds.width, runPacketBtnBounds.height, 6f * uiScale);
@@ -419,9 +444,9 @@ public class TutorialBriefingScreen implements Screen {
         sr.end();
 
         // 5. RIGHT SIDE: Chamfered Tutorial Briefing Card
-        float pW = Math.min(w * 0.41f, 504f * uiScale);
+        float pW = Math.min(w * 0.40f, 496f * uiScale);
         float pH = 428f * uiScale;
-        float pX = w - pW - 30f * uiScale;
+        float pX = w - pW - 28f * uiScale;
         float pY = (h - topBarH + botBarH) / 2f - pH / 2f;
         float pCut = 14f * uiScale;
 
@@ -433,7 +458,6 @@ public class TutorialBriefingScreen implements Screen {
         sr.setColor(AMBER_WARN);
         sr.rect(pX, pY + pH - 44f * uiScale, 4f * uiScale, 44f * uiScale);
 
-        // Step Tabs
         float tabY = pY + pH - 80f * uiScale;
         float tabH = 28f * uiScale;
         float tabGap = 6f * uiScale;
@@ -450,7 +474,6 @@ public class TutorialBriefingScreen implements Screen {
             }
         }
 
-        // Inner Description Box
         float descBoxX = pX + 12f * uiScale;
         float descBoxY = tabY - 144f * uiScale;
         float descBoxW = pW - 24f * uiScale;
@@ -458,7 +481,13 @@ public class TutorialBriefingScreen implements Screen {
         sr.setColor(0.018f, 0.055f, 0.090f, 0.88f);
         drawChamferFill(descBoxX, descBoxY, descBoxW, descBoxH, 8f * uiScale);
 
-        // Recommended Node Cards (2 cards)
+        // Crisp cyan square bullet markers (replaces missing '•' glyph boxes)
+        sr.setColor(CYAN_BRIGHT);
+        for (int i = 0; i < STEP_BULLETS[currentStep].length; i++) {
+            float by = descBoxY + descBoxH - 90f * uiScale - i * 16f * uiScale;
+            sr.rect(descBoxX + 15f * uiScale, by, 4f * uiScale, 4f * uiScale);
+        }
+
         float cardY = descBoxY - 84f * uiScale;
         float cardH = 60f * uiScale;
         float cardGap = 10f * uiScale;
@@ -482,7 +511,6 @@ public class TutorialBriefingScreen implements Screen {
             sr.circle(icX, icY, 5.5f * uiScale, 6);
         }
 
-        // PacketBot Tip Strip
         float tipY = cardY - 40f * uiScale;
         float tipH = 30f * uiScale;
         sr.setColor(0.018f, 0.055f, 0.090f, 0.92f);
@@ -490,7 +518,6 @@ public class TutorialBriefingScreen implements Screen {
         sr.setColor(EMERALD_OK);
         sr.rect(descBoxX, tipY, 3f * uiScale, tipH);
 
-        // Bottom Buttons Row
         float btnRowY = pY + 14f * uiScale;
         float btnH = 32f * uiScale;
         float prevW = currentStep > 0 ? 84f * uiScale : 0f;
@@ -517,7 +544,6 @@ public class TutorialBriefingScreen implements Screen {
         drawChamferFill(archiveBtnBounds.x, archiveBtnBounds.y, archiveBtnBounds.width, archiveBtnBounds.height, 6f * uiScale);
         sr.end();
 
-        // Outlines
         sr.begin(ShapeRenderer.ShapeType.Line);
         sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.58f);
         drawChamferRect(pX, pY, pW, pH, pCut);
@@ -531,7 +557,7 @@ public class TutorialBriefingScreen implements Screen {
 
         sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.32f);
         drawChamferRect(descBoxX, descBoxY, descBoxW, descBoxH, 8f * uiScale);
-        sr.line(descBoxX, descBoxY + descBoxH - 52f * uiScale, descBoxX + descBoxW, descBoxY + descBoxH - 52f * uiScale);
+        sr.line(descBoxX, descBoxY + descBoxH - 50f * uiScale, descBoxX + descBoxW, descBoxY + descBoxH - 50f * uiScale);
 
         for (int i = 0; i < 2; i++) {
             Rectangle b = nodeCardBounds[i];
@@ -555,59 +581,62 @@ public class TutorialBriefingScreen implements Screen {
 
         Gdx.gl.glDisable(GL20.GL_BLEND);
 
-        // 6. TEXT LAYER
+        // 6. TEXT & SPRITE LAYER
         batch.begin();
 
-        fontCode.setColor(CYAN_GLOW.r, CYAN_GLOW.g, CYAN_GLOW.b, 0.14f);
-        for (int i = 0; i < STREAM_COUNT; i++) {
-            fontCode.draw(batch, STREAM_TOKENS[sToken[i]], sX[i] * w, sY[i] * h);
-        }
-
-        // Top Bar Logo & Title
         if (logoTexture != null) {
             float ls = 28f * uiScale;
             batch.draw(logoTexture, 18f * uiScale, h - topBarH / 2f - ls / 2f, ls, ls);
         }
         fontHeader.setColor(WHITE_PURE);
-        fontHeader.draw(batch, "PACKETGUARD", 52f * uiScale, h - 10f * uiScale);
+        fontHeader.draw(batch, "PACKETGUARD", 52f * uiScale, h - 11f * uiScale);
         fontMicro.setColor(CYAN_BRIGHT);
-        fontMicro.draw(batch, "LEVEL 1", cx - trapWBot / 2f + 12f * uiScale, h - 18f * uiScale);
+        fontMicro.draw(batch, "LEVEL 1", cx - trapWBot / 2f + 14f * uiScale, h - 18f * uiScale);
         fontPanelTitle.setColor(WHITE_PURE);
         drawCentered(fontPanelTitle, "INITIAL THREAT BRIEFING", cx, h - 15f * uiScale);
         fontMicro.setColor(backHover ? WHITE_PURE : CYAN_BRIGHT);
         drawCentered(fontMicro, "<- BACK TO COMMAND", backToCmdBounds.x + backToCmdBounds.width / 2f, backToCmdBounds.y + 18f * uiScale);
 
-        // Bottom Bar Text
         fontCode.setColor(CYAN_BRIGHT);
-        fontCode.draw(batch, "DSA INFORMATION TRACKER  //  Graphs & Adjacency Lists   •   A* Shortest Path   •   Min-Heap / Priority Queue",
+        fontCode.draw(batch, "DSA INFORMATION TRACKER  //  Graphs & Adjacency Lists   |   A* Shortest Path   |   Min-Heap / Priority Queue",
                 14f * uiScale, 17f * uiScale);
         fontMicro.setColor(EMERALD_OK);
         drawRightAligned(fontMicro, "NETWORK ONLINE", w - 18f * uiScale, 17f * uiScale);
 
-        // Telemetry Box Labels
+        drawFramedCircuitLabels(frameX, frameY, frameW, frameH, uiScale);
+
+        if (pingTexture != null) {
+            float ps = 56f * uiScale;
+            batch.draw(pingTexture, botAvatarX - ps / 2f, botAvatarY - ps / 2f, ps, ps);
+        }
+
+        fontCode.setColor(AMBER_WARN);
+        fontCode.draw(batch, "PING // BOT:", bubbleX + 10f * uiScale, bubbleY + bubbleH - 8f * uiScale);
+        fontSmall.setColor(WHITE_PURE);
+        fontSmall.draw(batch, getPingDialogue(),
+                bubbleX + 10f * uiScale, bubbleY + bubbleH - 22f * uiScale,
+                bubbleW - 18f * uiScale, Align.left, true);
+
         fontCode.setColor(CYAN_BRIGHT);
         fontCode.draw(batch, "BANDWIDTH: 160 / 160", simBoxX + 10f * uiScale, simBoxY + simBoxH - 9f * uiScale);
         fontCode.setColor(RED_ALERT);
-        fontCode.draw(batch, "THREAT: " + Math.round(threatIntegrity) + "%", simBoxX + 106f * uiScale, simBoxY + simBoxH - 9f * uiScale);
+        fontCode.draw(batch, "THREAT: " + Math.round(threatIntegrity) + "%", simBoxX + 104f * uiScale, simBoxY + simBoxH - 9f * uiScale);
         fontCode.setColor(EMERALD_OK);
-        fontCode.draw(batch, "CORE: " + Math.round(coreIntegrity) + "%", simBoxX + 202f * uiScale, simBoxY + simBoxH - 9f * uiScale);
+        fontCode.draw(batch, "CORE: " + Math.round(coreIntegrity) + "%", simBoxX + 198f * uiScale, simBoxY + simBoxH - 9f * uiScale);
 
         fontCode.setColor(WHITE_PURE);
         drawCentered(fontCode, simRunning ? "PAUSE ATTACKER" : "RUN TEST PACKET",
-                runPacketBtnBounds.x + runPacketBtnBounds.width / 2f, runPacketBtnBounds.y + 16f * uiScale);
+                runPacketBtnBounds.x + runPacketBtnBounds.width / 2f, runPacketBtnBounds.y + 15f * uiScale);
         drawCentered(fontCode, "RESET",
-                resetBtnBounds.x + resetBtnBounds.width / 2f, resetBtnBounds.y + 16f * uiScale);
+                resetBtnBounds.x + resetBtnBounds.width / 2f, resetBtnBounds.y + 15f * uiScale);
 
-        drawLeftGraphLabels(w, h, uiScale);
-
-        // Right Panel Text
         fontPanelTitle.setColor(WHITE_PURE);
         fontPanelTitle.draw(batch, PANEL_TITLES[currentStep], pX + 16f * uiScale, pY + pH - 14f * uiScale);
 
         for (int i = 0; i < 4; i++) {
             Rectangle b = tabBounds[i];
             fontCode.setColor(i == currentStep ? WHITE_PURE : (i < currentStep ? EMERALD_OK : TEXT_DIM));
-            String prefix = (i < currentStep) ? "✓ " : String.format("%02d ", i + 1);
+            String prefix = (i < currentStep) ? "OK " : String.format("%02d ", i + 1);
             drawCentered(fontCode, prefix + TAB_LABELS[i], b.x + b.width / 2f, b.y + 18f * uiScale);
         }
 
@@ -616,13 +645,14 @@ public class TutorialBriefingScreen implements Screen {
         fontStepTitle.setColor(WHITE_PURE);
         fontStepTitle.draw(batch, STEP_HEADLINES[currentStep], descBoxX + 12f * uiScale, descBoxY + descBoxH - 29f * uiScale);
         fontBody.setColor(TEXT_MUTED);
-        fontBody.draw(batch, STEP_DESCS[currentStep], descBoxX + 12f * uiScale, descBoxY + descBoxH - 61f * uiScale);
+        // Wrapped properly inside descBoxW so it never clips the right border
+        fontBody.draw(batch, STEP_DESCS[currentStep],
+                descBoxX + 12f * uiScale, descBoxY + descBoxH - 59f * uiScale,
+                descBoxW - 24f * uiScale, Align.left, true);
 
         for (int i = 0; i < STEP_BULLETS[currentStep].length; i++) {
-            fontSmall.setColor(CYAN_BRIGHT);
-            fontSmall.draw(batch, "•", descBoxX + 16f * uiScale, descBoxY + descBoxH - 83f * uiScale - i * 16f * uiScale);
             fontSmall.setColor(WHITE_PURE);
-            fontSmall.draw(batch, STEP_BULLETS[currentStep][i], descBoxX + 28f * uiScale, descBoxY + descBoxH - 83f * uiScale - i * 16f * uiScale);
+            fontSmall.draw(batch, STEP_BULLETS[currentStep][i], descBoxX + 26f * uiScale, descBoxY + descBoxH - 83f * uiScale - i * 16f * uiScale);
         }
 
         fontCode.setColor(CYAN_BRIGHT);
@@ -659,26 +689,25 @@ public class TutorialBriefingScreen implements Screen {
             } else if (prevBtnBounds.contains(mousePos.x, mousePos.y) && currentStep > 0) {
                 currentStep--;
                 selectedNodeCard = 0;
-                resetSimulation();
+                resetSimulation(true);
             } else if (nextBtnBounds.contains(mousePos.x, mousePos.y)) {
                 if (currentStep < 3) {
                     currentStep++;
                     selectedNodeCard = 0;
-                    resetSimulation();
+                    resetSimulation(true);
                 } else {
                     goBackToMenu();
                 }
             } else if (runPacketBtnBounds.contains(mousePos.x, mousePos.y)) {
-                if (threatIntegrity <= 0f || coreIntegrity <= 0f) resetSimulation();
                 simRunning = !simRunning;
             } else if (resetBtnBounds.contains(mousePos.x, mousePos.y)) {
-                resetSimulation();
+                resetSimulation(false);
             } else {
                 for (int i = 0; i < 4; i++) {
                     if (tabBounds[i].contains(mousePos.x, mousePos.y)) {
                         currentStep = i;
                         selectedNodeCard = 0;
-                        resetSimulation();
+                        resetSimulation(true);
                     }
                 }
                 for (int i = 0; i < 2; i++) {
@@ -690,60 +719,71 @@ public class TutorialBriefingScreen implements Screen {
         }
     }
 
-    private void drawLeftGraphScene(float w, float h, float s, float pulse) {
-        float coreX = w * 0.145f;
-        float coreY = h * 0.48f;
-        float gLeft = w * 0.235f;
-        float gRight = w * 0.365f;
-        float gTop = h * 0.61f;
-        float gMid = h * 0.48f;
-        float gBot = h * 0.34f;
-        float ingX = w * 0.46f;
-        float ingY = h * 0.48f;
-        float fwX  = (gLeft + gRight) / 2f;
-        float fwY  = gMid;
+    private void drawFramedCircuitScene(float fx, float fy, float fw, float fh, float s, float pulse) {
+        float coreX  = fx + fw * 0.13f;
+        float coreY  = fy + fh * 0.48f;
+        float gLeft  = fx + fw * 0.34f;
+        float gRight = fx + fw * 0.60f;
+        float gTop   = fy + fh * 0.72f;
+        float gMid   = fy + fh * 0.48f;
+        float gBot   = fy + fh * 0.16f;
+        float ingX   = fx + fw * 0.87f;
+        float ingY   = fy + fh * 0.48f;
+        float fwX    = (gLeft + gRight) / 2f;
+        float fwY    = gMid;
 
-        Color routeColor = (currentStep == 0) ? CYAN_BRIGHT :
-                           (currentStep == 1 ? AMBER_WARN :
-                           (currentStep == 2 ? ORANGE_ROUTE : AMBER_WARN));
-
-        // 1. Background glows
         sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(0.012f, 0.036f, 0.060f, 0.78f);
+        sr.rect(fx, fy, fw, fh);
+
+        float banW = 248f * s;
+        float banH = 26f * s;
+        float banX = (gLeft + gRight) / 2f - banW / 2f;
+        float banY = fy + fh - 40f * s;
+        sr.setColor(0.24f, 0.08f, 0.08f, 0.90f);
+        drawChamferFill(banX, banY, banW, banH, 5f * s);
+
         sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.06f + 0.04f * pulse);
-        sr.circle(coreX, coreY, 64f * s, 28);
-        sr.setColor(RED_ALERT.r, RED_ALERT.g, RED_ALERT.b, 0.08f + 0.04f * pulse);
-        sr.circle(ingX, ingY, 34f * s, 20);
-        // Attack range aura for Step 03 & Step 04
+        sr.circle(coreX, coreY, 58f * s, 28);
+        sr.setColor(RED_ALERT.r, RED_ALERT.g, RED_ALERT.b, 0.07f + 0.04f * pulse);
+        sr.circle(ingX, ingY, 30f * s, 20);
         if (currentStep >= 2) {
             sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.07f + 0.04f * pulse);
-            sr.circle(fwX, fwY, 76f * s, 32);
+            sr.circle(fwX, fwY, 64f * s, 32);
         }
         sr.end();
 
-        // 2. Graph edges (dashed for Steps 02-04, solid cyan for Step 01)
         sr.begin(ShapeRenderer.ShapeType.Line);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.28f);
+        sr.rect(fx, fy, fw, fh);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.06f);
+        for (int i = 1; i < 6; i++) sr.line(fx + (fw / 6f) * i, fy, fx + (fw / 6f) * i, fy + fh);
+        for (int j = 1; j < 5; j++) sr.line(fx, fy + (fh / 5f) * j, fx + fw, fy + (fh / 5f) * j);
+
+        sr.setColor(ORANGE_ROUTE.r, ORANGE_ROUTE.g, ORANGE_ROUTE.b, 0.78f);
+        drawChamferRect(banX, banY, banW, banH, 5f * s);
+
         Gdx.gl.glLineWidth(2.6f);
-        boolean dashed = (currentStep >= 1);
-        sr.setColor(routeColor.r, routeColor.g, routeColor.b, 0.78f + 0.2f * pulse);
-        drawEdge(coreX + 42f * s, coreY, gLeft, gMid, dashed);
-        drawEdge(gLeft, gMid, gLeft, gTop, dashed);
-        drawEdge(gLeft, gTop, gRight, gTop, dashed);
-        drawEdge(gRight, gTop, gRight, gMid, dashed);
-        drawEdge(gLeft, gMid, gLeft, gBot, dashed);
-        drawEdge(gLeft, gBot, gRight, gBot, dashed);
-        drawEdge(gRight, gBot, gRight, gMid, dashed);
-        drawEdge(gRight, gMid, ingX - 24f * s, ingY, dashed);
+        sr.setColor(ORANGE_ROUTE.r, ORANGE_ROUTE.g, ORANGE_ROUTE.b, 0.85f + 0.15f * pulse);
+        drawEdge(coreX + 40f * s, coreY, gLeft, gMid, true);
+        drawEdge(gLeft, gMid, gLeft, gTop, true);
+        drawEdge(gLeft, gTop, gRight, gTop, true);
+        drawEdge(gRight, gTop, gRight, gMid, true);
+        drawEdge(gRight, gMid, ingX - 22f * s, ingY, true);
+
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.65f);
+        drawEdge(gLeft, gMid, gLeft, gBot, true);
+        drawEdge(gLeft, gBot, gRight, gBot, true);
+        drawEdge(gRight, gBot, gRight, gMid, true);
         Gdx.gl.glLineWidth(1f);
 
-        // Server Core double diamond + inner square
         sr.setColor(CYAN_BRIGHT);
-        drawOutlineDiamond(coreX, coreY, 44f * s);
+        drawOutlineDiamond(coreX, coreY, 40f * s);
         sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.35f);
-        drawOutlineDiamond(coreX, coreY, 54f * s);
+        drawOutlineDiamond(coreX, coreY, 48f * s);
         sr.setColor(WHITE_PURE);
         sr.rect(coreX - 8f * s, coreY - 8f * s, 16f * s, 16f * s);
 
-        // 6 Main Vertices + 4 Floating Corner Diamonds
         float[][] verts = {
             { gLeft, gTop }, { gRight, gTop },
             { gLeft, gMid }, { gRight, gMid },
@@ -753,66 +793,22 @@ public class TutorialBriefingScreen implements Screen {
             sr.setColor(CYAN_BRIGHT);
             drawOutlineDiamond(v[0], v[1], 18f * s);
         }
-        float[][] corners = {
-            { gLeft - 14f * s, gTop + 62f * s }, { gRight - 10f * s, gTop + 62f * s },
-            { gLeft - 10f * s, gBot - 52f * s }, { gRight + 12f * s, gBot - 52f * s }
-        };
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.35f);
-        for (float[] c : corners) drawOutlineDiamond(c[0], c[1], 12f * s);
 
-        // Malware Ingress target box
         sr.setColor(RED_ALERT);
         sr.rect(ingX - 20f * s, ingY - 20f * s, 40f * s, 40f * s);
 
-        // Floating MALWARE crosshair node (all steps)
-        float mX = w * 0.43f;
-        float mY = h * 0.65f;
-        sr.setColor(RED_ALERT);
-        sr.circle(mX, mY, 16f * s, 20);
-        sr.line(mX - 22f * s, mY, mX + 22f * s, mY);
-        sr.line(mX, mY - 22f * s, mX, mY + 22f * s);
-
-        // Floating DDOS PACKET orange triple-wave node (Steps 03 & 04)
-        if (currentStep >= 2) {
-            float dX = w * 0.37f;
-            float dY = h * 0.75f;
-            sr.setColor(ORANGE_ROUTE);
-            sr.circle(dX, dY, 15f * s, 20);
-            sr.line(dX - 8f * s, dY + 4f * s, dX + 8f * s, dY + 4f * s);
-            sr.line(dX - 8f * s, dY, dX + 8f * s, dY);
-            sr.line(dX - 8f * s, dY - 4f * s, dX + 8f * s, dY - 4f * s);
-        }
-
-        // Defense node attack range ring (Steps 03 & 04)
         if (currentStep >= 2) {
             sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.35f);
-            sr.circle(fwX, fwY, 76f * s, 32);
-        }
-
-        // Purple Encryption Node + yellow F-score boxes (Step 04)
-        if (currentStep == 3) {
-            float pNodeX = w * 0.43f;
-            float pNodeY = h * 0.25f;
-            sr.setColor(PURPLE_NODE);
-            sr.rect(pNodeX - 16f * s, pNodeY - 16f * s, 32f * s, 32f * s);
-            sr.rect(pNodeX - 7f * s, pNodeY - 7f * s, 14f * s, 14f * s);
-
-            float[] fx = { pNodeX - 58f * s, pNodeX - 16f * s, pNodeX + 26f * s };
-            sr.setColor(AMBER_WARN);
-            for (float xBox : fx) {
-                sr.rect(xBox, pNodeY - 56f * s, 36f * s, 24f * s);
-            }
+            sr.circle(fwX, fwY, 64f * s, 32);
         }
         sr.end();
 
-        // 3. Filled Nodes, Deployed Firewall, Laser Beam & Live Attacker Packet
         sr.begin(ShapeRenderer.ShapeType.Filled);
         for (float[] v : verts) {
             sr.setColor(CYAN_BRIGHT);
             sr.circle(v[0], v[1], 3.2f * s, 12);
         }
 
-        // Center Deployed Firewall / Antivirus node (Steps 02–04)
         if (currentStep >= 1) {
             sr.setColor(currentStep == 1 ? EMERALD_OK : CYAN_BRIGHT);
             sr.circle(fwX, fwY, (13f + towerPulse * 3f) * s, 6);
@@ -820,35 +816,88 @@ public class TutorialBriefingScreen implements Screen {
             sr.circle(fwX, fwY, 4.5f * s, 6);
         }
 
-        // Active Test Attacker Packet
-        if (simRunning || simProgress > 0f) {
-            Vector2 atk = getAttackerPos(simProgress, coreX, coreY, gLeft, gRight, gTop, gMid, ingX, ingY);
-            // Draw laser beam from deployed defense node when attacking
-            if (towerPulse > 0.1f && currentStep >= 1) {
-                sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.85f * towerPulse);
-                sr.rectLine(fwX, fwY, atk.x, atk.y, 2.5f * s);
+        for (float offset : PACKET_OFFSETS) {
+            float t = (simProgress + offset) % 1f;
+            Vector2 atk = getAttackerPos(t, coreX + 32f * s, coreY, gLeft, gRight, gTop, gMid, ingX - 18f * s, ingY);
+            if (currentStep >= 1 && towerPulse > 0.2f && t > 0.30f && t < 0.70f) {
+                sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.72f * towerPulse);
+                sr.rectLine(fwX, fwY, atk.x, atk.y, 2.2f * s);
             }
-            // Draw Attacker Packet (Red Malware or Orange DDoS)
-            Color atkColor = (currentStep >= 2) ? ORANGE_ROUTE : RED_ALERT;
-            sr.setColor(atkColor.r, atkColor.g, atkColor.b, 0.35f);
-            sr.circle(atk.x, atk.y, 12f * s, 14);
-            sr.setColor(atkColor);
-            sr.circle(atk.x, atk.y, 6.2f * s, 14);
-            sr.setColor(WHITE_PURE);
-            sr.circle(atk.x, atk.y, 2.2f * s, 10);
+            drawMalwareEnemy(atk.x, atk.y, s, offset * 10f);
+        }
+        sr.end();
+    }
+
+    private void drawMalwareEnemy(float x, float y, float s, float phase) {
+        float wiggle = MathUtils.sin(elapsed * 9f + phase) * 1.4f * s;
+
+        sr.setColor(ORANGE_ROUTE.r, ORANGE_ROUTE.g, ORANGE_ROUTE.b, 0.22f);
+        sr.circle(x, y, 16f * s, 16);
+
+        sr.setColor(ORANGE_ROUTE);
+        float[][] leftLegs = {
+            { -6f,  4f, -15f,  9f },
+            { -7f,  1f, -16f,  2f },
+            { -7f, -2f, -15f, -5f },
+            { -5f, -5f, -12f, -10f }
+        };
+        for (int i = 0; i < leftLegs.length; i++) {
+            float[] l = leftLegs[i];
+            float dy = (i % 2 == 0) ? wiggle : -wiggle;
+            sr.rectLine(x + l[0] * s, y + l[1] * s, x + l[2] * s, y + l[3] * s + dy, 1.8f * s);
+            sr.rectLine(x - l[0] * s, y + l[1] * s, x - l[2] * s, y + l[3] * s - dy, 1.8f * s);
         }
 
-        // PacketBot Mascot (bottom-left)
-        float botX = w * 0.145f;
-        float botY = h * 0.19f + MathUtils.sin(elapsed * 2.5f) * 3f * s;
-        sr.setColor(WHITE_PURE);
-        sr.rect(botX - 18f * s, botY - 8f * s, 36f * s, 26f * s);
-        sr.setColor(0.06f, 0.22f, 0.30f, 1f);
-        sr.rect(botX - 13f * s, botY - 3f * s, 26f * s, 16f * s);
-        sr.setColor(CYAN_BRIGHT);
-        sr.circle(botX - 6f * s, botY + 5f * s, 2.5f * s, 10);
-        sr.circle(botX + 6f * s, botY + 5f * s, 2.5f * s, 10);
-        sr.end();
+        sr.setColor(RED_ALERT);
+        sr.ellipse(x - 8.5f * s, y - 6.8f * s, 17f * s, 13.6f * s, 16);
+        sr.setColor(RED_SHELL);
+        sr.ellipse(x - 6.2f * s, y - 4.8f * s, 12.4f * s, 9.6f * s, 16);
+
+        sr.setColor(AMBER_WARN);
+        sr.triangle(x - 4.6f * s, y + 2.4f * s, x - 1.2f * s, y + 0.6f * s, x - 4.2f * s, y - 0.6f * s);
+        sr.triangle(x + 4.6f * s, y + 2.4f * s, x + 1.2f * s, y + 0.6f * s, x + 4.2f * s, y - 0.6f * s);
+
+        sr.setColor(ORANGE_ROUTE);
+        sr.rect(x - 2.6f * s, y - 3.0f * s, 5.2f * s, 1.2f * s);
+
+        float bw = 24f * s;
+        float bh = 2.6f * s;
+        sr.setColor(0.18f, 0.05f, 0.05f, 0.90f);
+        sr.rect(x - bw / 2f, y - 12f * s, bw, bh);
+        sr.setColor(ORANGE_ROUTE);
+        sr.rect(x - bw / 2f, y - 12f * s, bw * (threatIntegrity / 100f), bh);
+    }
+
+    private void drawFramedCircuitLabels(float fx, float fy, float fw, float fh, float s) {
+        float coreX  = fx + fw * 0.13f;
+        float coreY  = fy + fh * 0.48f;
+        float gLeft  = fx + fw * 0.34f;
+        float gRight = fx + fw * 0.60f;
+        float gTop   = fy + fh * 0.72f;
+        float gMid   = fy + fh * 0.48f;
+        float ingX   = fx + fw * 0.87f;
+        float ingY   = fy + fh * 0.48f;
+
+        fontMicro.setColor(AMBER_WARN);
+        drawCentered(fontMicro, simStatus, (gLeft + gRight) / 2f, fy + fh - 22f * s);
+
+        fontCode.setColor(CYAN_BRIGHT);
+        drawCentered(fontCode, "SERVER CORE", coreX, coreY - 52f * s);
+        fontCode.setColor(RED_ALERT);
+        drawCentered(fontCode, "MALWARE", ingX, ingY - 26f * s);
+        drawCentered(fontCode, "INGRESS", ingX, ingY - 36f * s);
+
+        fontCode.setColor(AMBER_WARN);
+        for (float offset : PACKET_OFFSETS) {
+            float t = (simProgress + offset) % 1f;
+            Vector2 atk = getAttackerPos(t, coreX + 32f * s, coreY, gLeft, gRight, gTop, gMid, ingX - 18f * s, ingY);
+            drawCentered(fontCode, "MALWARE", atk.x, atk.y + 22f * s);
+        }
+
+        if (currentStep >= 1) {
+            fontCode.setColor(EMERALD_OK);
+            drawCentered(fontCode, currentStep == 1 ? "PLACEMENT VALID" : "ATTACK RANGE", (gLeft + gRight) / 2f, gMid - 20f * s);
+        }
     }
 
     private Vector2 getAttackerPos(float t, float coreX, float coreY, float gLeft, float gRight, float gTop, float gMid, float ingX, float ingY) {
@@ -876,39 +925,12 @@ public class TutorialBriefingScreen implements Screen {
             return;
         }
         float dist = Vector2.dst(x1, y1, x2, y2);
-        int segs = Math.max(4, (int) (dist / 14f));
+        int segs = Math.max(4, (int) (dist / 12f));
         for (int i = 0; i < segs; i += 2) {
             float t1 = i / (float) segs;
             float t2 = Math.min(1f, (i + 1) / (float) segs);
             sr.line(MathUtils.lerp(x1, x2, t1), MathUtils.lerp(y1, y2, t1),
                     MathUtils.lerp(x1, x2, t2), MathUtils.lerp(y1, y2, t2));
-        }
-    }
-
-    private void drawLeftGraphLabels(float w, float h, float s) {
-        fontCode.setColor(CYAN_BRIGHT);
-        drawCentered(fontCode, "SERVER CORE", w * 0.145f, h * 0.48f - 58f * s);
-        fontCode.setColor(RED_ALERT);
-        drawCentered(fontCode, "MALWARE INGRESS", w * 0.46f, h * 0.48f - 30f * s);
-        drawCentered(fontCode, "MALWARE", w * 0.43f, h * 0.65f - 26f * s);
-        fontCode.setColor(CYAN_BRIGHT);
-        drawCentered(fontCode, "PACKETBOT", w * 0.145f, h * 0.19f - 16f * s);
-
-        if (currentStep >= 2) {
-            fontCode.setColor(ORANGE_ROUTE);
-            drawCentered(fontCode, "DDOS PACKET", w * 0.37f, h * 0.75f - 24f * s);
-        }
-        if (currentStep >= 1) {
-            fontCode.setColor(EMERALD_OK);
-            drawCentered(fontCode, currentStep == 1 ? "PLACEMENT VALID" : "ATTACK RANGE", (w * 0.235f + w * 0.365f) / 2f, h * 0.48f - 20f * s);
-        }
-        if (currentStep == 3) {
-            float pNodeX = w * 0.43f;
-            float pNodeY = h * 0.25f;
-            fontCode.setColor(AMBER_WARN);
-            drawCentered(fontCode, "F=12", pNodeX - 40f * s, pNodeY - 40f * s);
-            drawCentered(fontCode, "F=14", pNodeX + 2f * s,  pNodeY - 40f * s);
-            drawCentered(fontCode, "F=18", pNodeX + 44f * s, pNodeY - 40f * s);
         }
     }
 
@@ -979,5 +1001,6 @@ public class TutorialBriefingScreen implements Screen {
         fontCode.dispose();
         fontBtn.dispose();
         if (logoTexture != null) logoTexture.dispose();
+        if (pingTexture != null) pingTexture.dispose();
     }
 }
