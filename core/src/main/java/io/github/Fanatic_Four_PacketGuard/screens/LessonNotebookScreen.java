@@ -68,6 +68,7 @@ public class LessonNotebookScreen implements Screen {
     private static final Color BG_SIDEBAR   = new Color(0.018f, 0.048f, 0.082f, 0.98f);
     private static final Color PANEL_DARK   = new Color(0.026f, 0.072f, 0.114f, 0.95f);
     private static final Color PANEL_ALT    = new Color(0.020f, 0.056f, 0.092f, 0.96f);
+    private static final Color CALLOUT_BG   = new Color(0.075f, 0.055f, 0.022f, 0.95f);
     private static final Color CYAN_BRIGHT  = new Color(0.32f, 0.85f, 1f, 1f);
     private static final Color CYAN_DIM     = new Color(0.18f, 0.48f, 0.64f, 0.72f);
     private static final Color EMERALD_OK   = new Color(0.18f, 0.90f, 0.64f, 1f);
@@ -119,9 +120,9 @@ public class LessonNotebookScreen implements Screen {
             public boolean scrolled(float amountX, float amountY) {
                 float w = Gdx.graphics.getWidth();
                 if (mousePos.x < w * 0.22f) {
-                    sidebarScroll = MathUtils.clamp(sidebarScroll + amountY * 32f, 0f, 340f);
+                    sidebarScroll = MathUtils.clamp(sidebarScroll + amountY * 32f, 0f, 420f);
                 } else {
-                    contentScroll = MathUtils.clamp(contentScroll + amountY * 42f, 0f, 380f);
+                    contentScroll = MathUtils.clamp(contentScroll + amountY * 46f, 0f, 680f);
                 }
                 return true;
             }
@@ -186,13 +187,13 @@ public class LessonNotebookScreen implements Screen {
         float s = MathUtils.clamp(Math.min(w / 1280f, h / 720f), 0.55f, 1.35f);
         float pulse = 0.5f + 0.5f * MathUtils.sin(elapsed * 3.5f);
 
-        fontHeader.getData().setScale(1.20f * s);
-        fontTitle.getData().setScale(1.75f * s);
-        fontTab.getData().setScale(0.80f * s);
-        fontSubTitle.getData().setScale(0.95f * s);
-        fontBody.getData().setScale(0.80f * s);
-        fontSmall.getData().setScale(0.74f * s);
-        fontCode.getData().setScale(0.68f * s);
+        fontHeader.getData().setScale(1.15f * s);
+        fontTitle.getData().setScale(1.65f * s);
+        fontTab.getData().setScale(0.76f * s);
+        fontSubTitle.getData().setScale(0.92f * s);
+        fontBody.getData().setScale(0.78f * s);
+        fontSmall.getData().setScale(0.72f * s);
+        fontCode.getData().setScale(0.66f * s);
 
         mousePos.set(Gdx.input.getX(), Gdx.input.getY());
         viewport.unproject(mousePos);
@@ -206,7 +207,7 @@ public class LessonNotebookScreen implements Screen {
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
         float topBarH = 44f * s;
-        float tabBarH = 38f * s;
+        float tabBarH = 40f * s;
         float sideW   = Math.min(256f * s, w * 0.215f);
         float contentX = sideW + 24f * s;
         float contentW = w - sideW - 48f * s;
@@ -228,15 +229,27 @@ public class LessonNotebookScreen implements Screen {
         sr.end();
 
         float curY = topY - 18f * s + contentScroll;
-        float headerBlockH = 92f * s;
-        float modeCardH = 118f * s;
+        float headerBlockH = 88f * s;
+        float modeCardH = 110f * s;
         float modeCardY = curY - headerBlockH - modeCardH;
-        float visualH = 224f * s;
-        float visualY = modeCardY - 16f * s - visualH;
-        float keysH = 136f * s;
-        float keysY = visualY - 18f * s - keysH;
+        float visualH = 216f * s;
+        float visualY = modeCardY - 14f * s - visualH;
+        float infoRowH = 86f * s;
+        float infoRowY = visualY - 14f * s - infoRowH;
+        float calloutH = 48f * s;
+        float calloutY = infoRowY - 12f * s - calloutH;
+        float footRowH = 74f * s;
+        float footRowY = calloutY - 12f * s - footRowH;
+        float tacHeaderY = footRowY - 24f * s;
+        float keysH = 128f * s;
+        float keysY = tacHeaderY - 16f * s - keysH;
         float simBarH = 34f * s;
         float simBarY = keysY - 12f * s - simBarH;
+        float tipBarH = 32f * s;
+        float tipBarY = simBarY - 8f * s - tipBarH;
+
+        float halfGap = 12f * s;
+        float halfW = (contentW - halfGap) / 2f;
 
         sr.begin(ShapeRenderer.ShapeType.Filled);
         sr.setColor(PANEL_DARK);
@@ -269,6 +282,23 @@ public class LessonNotebookScreen implements Screen {
         sr.setColor(new Color(0.05f, 0.14f, 0.20f, 0.95f));
         drawChamferFill(resetBtn.x, resetBtn.y, resetBtn.width, resetBtn.height, 4f * s);
 
+        sr.setColor(PANEL_DARK);
+        drawChamferFill(contentX, infoRowY, halfW, infoRowH, 8f * s);
+        drawChamferFill(contentX + halfW + halfGap, infoRowY, halfW, infoRowH, 8f * s);
+        sr.setColor(CYAN_BRIGHT);
+        sr.rect(contentX, infoRowY, 3.5f * s, infoRowH);
+        sr.setColor(EMERALD_OK);
+        sr.rect(contentX + halfW + halfGap, infoRowY, 3.5f * s, infoRowH);
+
+        sr.setColor(CALLOUT_BG);
+        drawChamferFill(contentX, calloutY, contentW, calloutH, 6f * s);
+        sr.setColor(AMBER_WARN);
+        sr.rect(contentX, calloutY, 4f * s, calloutH);
+
+        sr.setColor(PANEL_DARK);
+        drawChamferFill(contentX, footRowY, halfW, footRowH, 8f * s);
+        drawChamferFill(contentX + halfW + halfGap, footRowY, halfW, footRowH, 8f * s);
+
         float colGap = 12f * s;
         float colW = (contentW - 2 * colGap) / 3f;
         for (int i = 0; i < 3; i++) {
@@ -283,12 +313,25 @@ public class LessonNotebookScreen implements Screen {
         drawChamferFill(contentX, simBarY, contentW, simBarH, 6f * s);
         sr.setColor(EMERALD_OK);
         sr.rect(contentX, simBarY, 3.5f * s, simBarH);
+
+        sr.setColor(0.018f, 0.048f, 0.078f, 0.94f);
+        drawChamferFill(contentX, tipBarY, contentW, tipBarH, 6f * s);
+        sr.setColor(CYAN_BRIGHT);
+        sr.rect(contentX, tipBarY, 3.5f * s, tipBarH);
         sr.end();
 
         sr.begin(ShapeRenderer.ShapeType.Line);
         sr.setColor(CYAN_DIM);
         drawChamferRect(contentX, modeCardY, contentW, modeCardH, 10f * s);
         drawChamferRect(contentX, visualY, contentW, visualH, 10f * s);
+        drawChamferRect(contentX, infoRowY, halfW, infoRowH, 8f * s);
+        drawChamferRect(contentX + halfW + halfGap, infoRowY, halfW, infoRowH, 8f * s);
+        drawChamferRect(contentX, footRowY, halfW, footRowH, 8f * s);
+        drawChamferRect(contentX + halfW + halfGap, footRowY, halfW, footRowH, 8f * s);
+
+        sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.65f);
+        drawChamferRect(contentX, calloutY, contentW, calloutH, 6f * s);
+
         sr.setColor(RED_ALERT);
         drawChamferRect(flowX, flowY, bxW, flowH, 5f * s);
         sr.setColor(AMBER_WARN);
@@ -309,9 +352,11 @@ public class LessonNotebookScreen implements Screen {
         }
         sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.45f);
         drawChamferRect(contentX, simBarY, contentW, simBarH, 6f * s);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.35f);
+        drawChamferRect(contentX, tipBarY, contentW, tipBarH, 6f * s);
         sr.end();
 
-        drawTopicVisualization(topic, contentX + 16f * s, visualY + 14f * s, contentW - 32f * s, visualH - 58f * s, s, pulse);
+        drawTopicVisualization(topic, contentX + 16f * s, visualY + 14f * s, contentW - 32f * s, visualH - 56f * s, s, pulse);
 
         sr.begin(ShapeRenderer.ShapeType.Filled);
         sr.setColor(BG_SIDEBAR);
@@ -322,8 +367,8 @@ public class LessonNotebookScreen implements Screen {
         drawChamferFill(searchBox.x, searchBox.y, searchBox.width, searchBox.height, 5f * s);
 
         topicRects.clear();
-        float itemY = searchBox.y - 38f * s + sidebarScroll;
-        float itemH = 30f * s;
+        float itemY = searchBox.y - 36f * s + sidebarScroll;
+        float itemH = 28f * s;
         for (int i = 0; i < filteredTopics.size(); i++) {
             Rectangle r = new Rectangle(12f * s, itemY - i * (itemH + 4f * s), sideW - 24f * s, itemH);
             topicRects.add(r);
@@ -346,11 +391,12 @@ public class LessonNotebookScreen implements Screen {
         sr.setColor(0.016f, 0.042f, 0.072f, 0.98f);
         sr.rect(0, h - topBarH - tabBarH, w, tabBarH);
 
-        float tabW = (w - 36f * s) / 4f;
+        float tabAreaX = sideW + 16f * s;
+        float tabW = (w - tabAreaX - 18f * s) / 4f;
         for (int i = 0; i < 4; i++) {
-            float tx = 18f * s + i * tabW;
-            float ty = h - topBarH - tabBarH + 5f * s;
-            modeTabs[i].set(tx + 4f * s, ty, tabW - 8f * s, tabBarH - 10f * s);
+            float tx = tabAreaX + i * tabW;
+            float ty = h - topBarH - tabBarH + 6f * s;
+            modeTabs[i].set(tx + 4f * s, ty, tabW - 8f * s, tabBarH - 12f * s);
             if (i == activeMode) {
                 sr.setColor(0.08f, 0.26f, 0.38f, 0.95f);
                 drawChamferFill(modeTabs[i].x, modeTabs[i].y, modeTabs[i].width, modeTabs[i].height, 5f * s);
@@ -385,21 +431,26 @@ public class LessonNotebookScreen implements Screen {
 
         fontCode.setColor(AMBER_WARN);
         fontCode.draw(batch, topic.kicker, contentX, curY);
+        fontCode.setColor(CYAN_BRIGHT);
+        int displayIndex = filteredTopics.isEmpty() ? 1 : selectedTopicIdx + 1;
+        String counter = String.format("TOPIC %02d / %02d", displayIndex, filteredTopics.isEmpty() ? allTopics.size() : filteredTopics.size());
+        drawRightAligned(fontCode, counter, contentX + contentW, curY);
+
         fontTitle.setColor(WHITE_PURE);
         fontTitle.draw(batch, topic.title, contentX, curY - 16f * s);
         fontBody.setColor(TEXT_MUTED);
-        fontBody.draw(batch, topic.subtitle, contentX, curY - 58f * s, contentW * 0.72f, Align.left, true);
+        fontBody.draw(batch, topic.subtitle, contentX, curY - 56f * s, contentW * 0.78f, Align.left, true);
 
         String modeKicker = activeMode == 0 ? "PLAIN-LANGUAGE BRIEF" : activeMode == 1 ? "CS / IT CONCEPT" : activeMode == 2 ? "INSTRUCTOR GUIDE" : "STRATEGY PLAYBOOK";
         String modeHead = activeMode == 0 ? topic.studentHeadline : activeMode == 1 ? topic.conceptHeadline : activeMode == 2 ? topic.teacherHeadline : topic.strategyHeadline;
         String modeBody = activeMode == 0 ? topic.studentDesc : activeMode == 1 ? topic.conceptDesc : activeMode == 2 ? topic.teacherDesc : topic.strategyDesc;
 
         fontCode.setColor(AMBER_WARN);
-        fontCode.draw(batch, modeKicker, contentX + 16f * s, modeCardY + modeCardH - 14f * s);
+        fontCode.draw(batch, modeKicker, contentX + 16f * s, modeCardY + modeCardH - 12f * s);
         fontSubTitle.setColor(WHITE_PURE);
-        fontSubTitle.draw(batch, modeHead, contentX + 16f * s, modeCardY + modeCardH - 32f * s);
+        fontSubTitle.draw(batch, modeHead, contentX + 16f * s, modeCardY + modeCardH - 30f * s);
         fontBody.setColor(TEXT_MUTED);
-        fontBody.draw(batch, modeBody, contentX + 16f * s, modeCardY + modeCardH - 58f * s, contentW - flowW - 56f * s, Align.left, true);
+        fontBody.draw(batch, modeBody, contentX + 16f * s, modeCardY + modeCardH - 54f * s, contentW - flowW - 56f * s, Align.left, true);
 
         fontCode.setColor(RED_ALERT);
         drawCentered(fontCode, topic.flowLeft, flowX + bxW / 2f, flowY + 20f * s);
@@ -411,20 +462,51 @@ public class LessonNotebookScreen implements Screen {
         fontCode.setColor(CYAN_BRIGHT);
         fontCode.draw(batch, topic.visualTitle, contentX + 16f * s, visualY + visualH - 14f * s);
         fontCode.setColor(TEXT_DIM);
-        fontCode.draw(batch, topic.visualFormula, contentX + 240f * s, visualY + visualH - 14f * s);
+        fontCode.draw(batch, topic.visualFormula, contentX + 250f * s, visualY + visualH - 14f * s);
         fontCode.setColor(WHITE_PURE);
         drawCentered(fontCode, simPlaying ? "PAUSE" : "PLAY", playBtn.x + playBtn.width / 2f, playBtn.y + 16f * s);
         drawCentered(fontCode, "RESET", resetBtn.x + resetBtn.width / 2f, resetBtn.y + 16f * s);
+
+        drawVisualLabels(topic, contentX + 16f * s, visualY + 14f * s, contentW - 32f * s, visualH - 56f * s, s);
+
+        fontCode.setColor(CYAN_BRIGHT);
+        fontCode.draw(batch, topic.cardLeftTitle.toUpperCase(), contentX + 14f * s, infoRowY + infoRowH - 12f * s);
+        fontSmall.setColor(TEXT_MUTED);
+        fontSmall.draw(batch, topic.cardLeftBody, contentX + 14f * s, infoRowY + infoRowH - 32f * s, halfW - 28f * s, Align.left, true);
+
+        fontCode.setColor(EMERALD_OK);
+        fontCode.draw(batch, topic.cardRightTitle.toUpperCase(), contentX + halfW + halfGap + 14f * s, infoRowY + infoRowH - 12f * s);
+        fontSmall.setColor(TEXT_MUTED);
+        fontSmall.draw(batch, topic.cardRightBody, contentX + halfW + halfGap + 14f * s, infoRowY + infoRowH - 32f * s, halfW - 28f * s, Align.left, true);
+
+        String calloutText = activeMode == 0 ? topic.calloutStudent : activeMode == 1 ? topic.calloutConcept : activeMode == 2 ? topic.calloutTeacher : topic.calloutStrategy;
+        fontSmall.setColor(AMBER_WARN);
+        fontSmall.draw(batch, calloutText, contentX + 16f * s, calloutY + calloutH - 14f * s, contentW - 32f * s, Align.left, true);
+
+        fontCode.setColor(CYAN_BRIGHT);
+        fontCode.draw(batch, topic.footLeftTitle.toUpperCase(), contentX + 14f * s, footRowY + footRowH - 12f * s);
+        fontSmall.setColor(TEXT_MUTED);
+        fontSmall.draw(batch, topic.footLeftBody, contentX + 14f * s, footRowY + footRowH - 30f * s, halfW - 28f * s, Align.left, true);
+
+        fontCode.setColor(EMERALD_OK);
+        fontCode.draw(batch, topic.footRightTitle.toUpperCase(), contentX + halfW + halfGap + 14f * s, footRowY + footRowH - 12f * s);
+        fontSmall.setColor(TEXT_MUTED);
+        fontSmall.draw(batch, topic.footRightBody, contentX + halfW + halfGap + 14f * s, footRowY + footRowH - 30f * s, halfW - 28f * s, Align.left, true);
+
+        fontCode.setColor(AMBER_WARN);
+        fontCode.draw(batch, "TACTICAL GUIDE", contentX, tacHeaderY);
+        fontSubTitle.setColor(WHITE_PURE);
+        fontSubTitle.draw(batch, "Learn it. Defend it. Apply it.", contentX + 132f * s, tacHeaderY + 2f * s);
 
         String[] colHeaders = { "01  READ", "02  WATCH IT", "03  TRY IT" };
         String[][] colBullets = { topic.step1Bullets, topic.step2Bullets, topic.step3Bullets };
         for (int i = 0; i < 3; i++) {
             float cx = contentX + i * (colW + colGap);
             fontCode.setColor(i == 0 ? CYAN_BRIGHT : (i == 1 ? AMBER_WARN : EMERALD_OK));
-            fontCode.draw(batch, colHeaders[i], cx + 12f * s, keysY + keysH - 14f * s);
+            fontCode.draw(batch, colHeaders[i], cx + 12f * s, keysY + keysH - 12f * s);
             fontSmall.setColor(TEXT_MUTED);
             for (int b = 0; b < colBullets[i].length; b++) {
-                fontSmall.draw(batch, "- " + colBullets[i][b], cx + 12f * s, keysY + keysH - 36f * s - b * 30f * s, colW - 24f * s, Align.left, true);
+                fontSmall.draw(batch, "- " + colBullets[i][b], cx + 12f * s, keysY + keysH - 34f * s - b * 28f * s, colW - 24f * s, Align.left, true);
             }
         }
 
@@ -432,6 +514,11 @@ public class LessonNotebookScreen implements Screen {
         fontCode.draw(batch, "SIMULATION EXAMPLE: ", contentX + 12f * s, simBarY + 21f * s);
         fontSmall.setColor(WHITE_PURE);
         fontSmall.draw(batch, topic.simExample, contentX + 150f * s, simBarY + 21f * s, contentW - 166f * s, Align.left, true);
+
+        fontCode.setColor(CYAN_BRIGHT);
+        fontCode.draw(batch, "READER TIP: ", contentX + 12f * s, tipBarY + 20f * s);
+        fontSmall.setColor(TEXT_MUTED);
+        fontSmall.draw(batch, topic.readerTip, contentX + 94f * s, tipBarY + 20f * s, contentW - 110f * s, Align.left, true);
 
         fontCode.setColor(CYAN_BRIGHT);
         fontCode.draw(batch, "CURRICULUM INDEX", 14f * s, topY - 14f * s);
@@ -446,7 +533,7 @@ public class LessonNotebookScreen implements Screen {
             Rectangle r = topicRects.get(i);
             if (r.y + r.height < 0 || r.y > searchBox.y - 4f * s) continue;
             fontSmall.setColor(i == selectedTopicIdx ? WHITE_PURE : TEXT_MUTED);
-            fontSmall.draw(batch, filteredTopics.get(i).title, r.x + 12f * s, r.y + 20f * s);
+            fontSmall.draw(batch, filteredTopics.get(i).title, r.x + 12f * s, r.y + 19f * s);
         }
 
         if (logoTexture != null) {
@@ -457,6 +544,9 @@ public class LessonNotebookScreen implements Screen {
         fontHeader.draw(batch, "PACKETGUARD", 48f * s, h - 11f * s);
         fontCode.setColor(CYAN_BRIGHT);
         drawCentered(fontCode, "<- CLOSE NOTEBOOK", closeBtn.x + closeBtn.width / 2f, closeBtn.y + 17f * s);
+
+        fontCode.setColor(TEXT_DIM);
+        fontCode.draw(batch, "CHOOSE YOUR READING LENS", 14f * s, h - topBarH - tabBarH / 2f + 5f * s);
 
         for (int i = 0; i < 4; i++) {
             fontTab.setColor(i == activeMode ? WHITE_PURE : TEXT_DIM);
@@ -499,7 +589,7 @@ public class LessonNotebookScreen implements Screen {
 
         float cy = y + h / 2f;
 
-        if (type == VisualType.WEIGHTED_GRAPH || type == VisualType.ASTAR_FRONTIER || type == VisualType.DIJKSTRA_VS_BFS || type == VisualType.SECURITY_GUARDS) {
+        if (type == VisualType.WEIGHTED_GRAPH || type == VisualType.ASTAR_FRONTIER || type == VisualType.DIJKSTRA_VS_BFS || type == VisualType.SECURITY_GUARDS || type == VisualType.RANSOMWARE) {
             float sx = x + w * 0.14f;
             float m1 = x + w * 0.38f;
             float m2 = x + w * 0.62f;
@@ -507,13 +597,13 @@ public class LessonNotebookScreen implements Screen {
             float top = cy + h * 0.28f;
             float bot = cy - h * 0.28f;
 
-            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.10f + 0.10f * pulse);
-            sr.circle(sx, cy, (14f + 10f * pulse) * s, 20);
-            sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.10f + 0.10f * pulse);
-            sr.circle(ex, cy, (14f + 10f * pulse) * s, 20);
+            sr.setColor(RED_ALERT.r, RED_ALERT.g, RED_ALERT.b, 0.12f + 0.10f * pulse);
+            sr.circle(sx, cy, (16f + 8f * pulse) * s, 20);
+            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.14f + 0.10f * pulse);
+            sr.circle(ex, cy, (18f + 9f * pulse) * s, 20);
 
             if (type == VisualType.ASTAR_FRONTIER) {
-                sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.16f + 0.12f * pulse);
+                sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.18f + 0.12f * pulse);
                 sr.circle(m1, top, 24f * s, 16);
                 sr.circle(m2, top, 24f * s, 16);
             }
@@ -522,17 +612,51 @@ public class LessonNotebookScreen implements Screen {
                 float t = (simProgress + p * 0.33f) % 1f;
                 float px = t < 0.33f ? MathUtils.lerp(sx, m1, t / 0.33f) : t < 0.66f ? MathUtils.lerp(m1, m2, (t - 0.33f) / 0.33f) : MathUtils.lerp(m2, ex, (t - 0.66f) / 0.34f);
                 float py = t < 0.33f ? MathUtils.lerp(cy, top, t / 0.33f) : t < 0.66f ? top : MathUtils.lerp(top, cy, (t - 0.66f) / 0.34f);
-                sr.setColor(ORANGE_ROUTE);
-                sr.circle(px, py, 6.5f * s, 12);
+                sr.setColor(type == VisualType.RANSOMWARE ? RED_ALERT : ORANGE_ROUTE);
+                sr.circle(px, py, (type == VisualType.RANSOMWARE ? 8.5f : 6.5f) * s, 12);
             }
 
-            sr.setColor(CYAN_BRIGHT);
+            sr.setColor(RED_ALERT);
             sr.circle(sx, cy, 10f * s, 16);
-            sr.setColor(EMERALD_OK);
-            sr.circle(ex, cy, 10f * s, 16);
+            sr.setColor(CYAN_BRIGHT);
+            drawShield(ex, cy, 13f * s);
             sr.setColor(type == VisualType.SECURITY_GUARDS ? RED_ALERT : AMBER_WARN);
-            sr.circle(m1, bot, 9f * s, 12);
-            sr.circle(m2, bot, 9f * s, 12);
+            drawDiamondFilled(m1, bot, 10f * s);
+            drawDiamondFilled(m2, bot, 10f * s);
+        } else if (type == VisualType.MIN_HEAP) {
+            float rx = x + w / 2f;
+            float ry = y + h * 0.76f;
+            float l1 = x + w * 0.32f;
+            float r1 = x + w * 0.68f;
+            float y1 = y + h * 0.46f;
+            float y2 = y + h * 0.20f;
+            sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.22f + 0.12f * pulse);
+            drawDiamondFilled(rx, ry, 20f * s);
+            sr.setColor(EMERALD_OK);
+            drawDiamondFilled(rx, ry, 13f * s);
+            sr.setColor(CYAN_BRIGHT);
+            drawDiamondFilled(l1, y1, 12f * s);
+            drawDiamondFilled(r1, y1, 12f * s);
+            sr.setColor(AMBER_WARN);
+            drawDiamondFilled(x + w * 0.20f, y2, 10f * s);
+            drawDiamondFilled(x + w * 0.42f, y2, 10f * s);
+            drawDiamondFilled(x + w * 0.58f, y2, 10f * s);
+            drawDiamondFilled(x + w * 0.80f, y2, 10f * s);
+        } else if (type == VisualType.NARY_TREE) {
+            float bw = 110f * s;
+            float bh = 28f * s;
+            float rx = x + w / 2f - bw / 2f;
+            float ry = y + h * 0.72f;
+            float c1 = x + w * 0.20f - bw / 2f;
+            float c2 = x + w * 0.50f - bw / 2f;
+            float c3 = x + w * 0.80f - bw / 2f;
+            float cyChild = y + h * 0.24f;
+            sr.setColor(0.06f, 0.22f, 0.34f, 0.95f);
+            drawChamferFill(rx, ry, bw, bh, 5f * s);
+            sr.setColor(0.04f, 0.18f, 0.24f, 0.95f);
+            drawChamferFill(c1, cyChild, bw, bh, 5f * s);
+            drawChamferFill(c2, cyChild, bw, bh, 5f * s);
+            drawChamferFill(c3, cyChild, bw, bh, 5f * s);
         } else if (type == VisualType.FIFO_QUEUE || type == VisualType.DOUBLY_LINKED || type == VisualType.DDOS_FLOOD) {
             int count = type == VisualType.DDOS_FLOOD ? 8 : 5;
             float bw = Math.min(72f * s, (w - 80f * s) / count);
@@ -544,26 +668,41 @@ public class LessonNotebookScreen implements Screen {
                 sr.setColor(i == active ? ORANGE_ROUTE : (type == VisualType.DDOS_FLOOD && i > 4 ? RED_ALERT : CYAN_DIM));
                 sr.rect(startX + i * (bw + gap), cy - 18f * s + lift, bw, 36f * s);
             }
-        } else if (type == VisualType.MIN_HEAP || type == VisualType.NARY_TREE || type == VisualType.TRIE_SEARCH) {
+        } else if (type == VisualType.BANDWIDTH_INVARIANTS) {
+            float barW = w * 0.68f;
+            float barX = x + (w - barW) / 2f;
+            sr.setColor(0.08f, 0.16f, 0.24f, 1f);
+            sr.rect(barX, cy - 14f * s, barW, 28f * s);
+            float used = 0.45f + 0.30f * (0.5f + 0.5f * MathUtils.sin(elapsed * 1.4f));
+            sr.setColor(used > 0.7f ? AMBER_WARN : EMERALD_OK);
+            sr.rect(barX, cy - 14f * s, barW * used, 28f * s);
+        } else if (type == VisualType.SYSTEM_LAYERS) {
+            float lw = w * 0.62f;
+            float lx = x + (w - lw) / 2f;
+            float lh = 28f * s;
+            Color[] lc = { CYAN_BRIGHT, AMBER_WARN, EMERALD_OK };
+            for (int i = 0; i < 3; i++) {
+                float ly = y + h * (0.68f - i * 0.28f);
+                sr.setColor(lc[i].r, lc[i].g, lc[i].b, 0.25f + (i == (int)(elapsed % 3) ? 0.20f : 0f));
+                sr.rect(lx, ly, lw, lh);
+            }
+        } else if (type == VisualType.TRIE_SEARCH) {
             float rx = x + w / 2f;
             float ry = y + h * 0.78f;
-            float l1 = x + w * 0.28f;
-            float r1 = x + w * 0.72f;
+            float l1 = x + w * 0.30f;
+            float r1 = x + w * 0.70f;
             float y1 = y + h * 0.48f;
             float y2 = y + h * 0.20f;
-            sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.20f + 0.12f * pulse);
-            sr.circle(rx, ry, 20f * s, 16);
             sr.setColor(EMERALD_OK);
             sr.circle(rx, ry, 13f * s, 16);
             sr.setColor(CYAN_BRIGHT);
             sr.circle(l1, y1, 11f * s, 16);
-            sr.circle(rx, y1, 11f * s, 16);
             sr.circle(r1, y1, 11f * s, 16);
             sr.setColor(AMBER_WARN);
-            sr.circle(x + w * 0.18f, y2, 9f * s, 12);
-            sr.circle(x + w * 0.38f, y2, 9f * s, 12);
-            sr.circle(x + w * 0.62f, y2, 9f * s, 12);
-            sr.circle(x + w * 0.82f, y2, 9f * s, 12);
+            sr.circle(x + w * 0.20f, y2, 9f * s, 12);
+            sr.circle(x + w * 0.40f, y2, 9f * s, 12);
+            sr.circle(x + w * 0.60f, y2, 9f * s, 12);
+            sr.circle(x + w * 0.80f, y2, 9f * s, 12);
         } else if (type == VisualType.COMPLEXITY_CHART) {
             float[] heights = { 0.16f, 0.30f, 0.56f, 0.74f, 0.92f };
             Color[] colors = { EMERALD_OK, CYAN_BRIGHT, CYAN_DIM, AMBER_WARN, RED_ALERT };
@@ -587,7 +726,7 @@ public class LessonNotebookScreen implements Screen {
         sr.setColor(CYAN_DIM);
         sr.rect(x, y, w, h);
 
-        if (type == VisualType.WEIGHTED_GRAPH || type == VisualType.ASTAR_FRONTIER || type == VisualType.DIJKSTRA_VS_BFS || type == VisualType.SECURITY_GUARDS) {
+        if (type == VisualType.WEIGHTED_GRAPH || type == VisualType.ASTAR_FRONTIER || type == VisualType.DIJKSTRA_VS_BFS || type == VisualType.SECURITY_GUARDS || type == VisualType.RANSOMWARE) {
             float sx = x + w * 0.14f, m1 = x + w * 0.38f, m2 = x + w * 0.62f, ex = x + w * 0.86f;
             float top = cy + h * 0.28f, bot = cy - h * 0.28f;
             sr.setColor(ORANGE_ROUTE);
@@ -598,19 +737,83 @@ public class LessonNotebookScreen implements Screen {
             sr.line(sx, cy, m1, bot);
             sr.line(m1, bot, m2, bot);
             sr.line(m2, bot, ex, cy);
-        } else if (type == VisualType.MIN_HEAP || type == VisualType.NARY_TREE || type == VisualType.TRIE_SEARCH) {
-            float rx = x + w / 2f, ry = y + h * 0.78f;
-            float l1 = x + w * 0.28f, r1 = x + w * 0.72f, y1 = y + h * 0.48f, y2 = y + h * 0.20f;
+        } else if (type == VisualType.MIN_HEAP) {
+            float rx = x + w / 2f, ry = y + h * 0.76f;
+            float l1 = x + w * 0.32f, r1 = x + w * 0.68f, y1 = y + h * 0.46f, y2 = y + h * 0.20f;
             sr.setColor(CYAN_BRIGHT);
             sr.line(rx, ry, l1, y1);
-            sr.line(rx, ry, rx, y1);
             sr.line(rx, ry, r1, y1);
-            sr.line(l1, y1, x + w * 0.18f, y2);
-            sr.line(l1, y1, x + w * 0.38f, y2);
-            sr.line(r1, y1, x + w * 0.62f, y2);
-            sr.line(r1, y1, x + w * 0.82f, y2);
+            sr.line(l1, y1, x + w * 0.20f, y2);
+            sr.line(l1, y1, x + w * 0.42f, y2);
+            sr.line(r1, y1, x + w * 0.58f, y2);
+            sr.line(r1, y1, x + w * 0.80f, y2);
+        } else if (type == VisualType.NARY_TREE) {
+            float bw = 110f * s, bh = 28f * s;
+            float rx = x + w / 2f - bw / 2f, ry = y + h * 0.72f;
+            float c1 = x + w * 0.20f - bw / 2f, c2 = x + w * 0.50f - bw / 2f, c3 = x + w * 0.80f - bw / 2f;
+            float cyChild = y + h * 0.24f;
+            sr.setColor(CYAN_BRIGHT);
+            drawChamferRect(rx, ry, bw, bh, 5f * s);
+            drawChamferRect(c1, cyChild, bw, bh, 5f * s);
+            drawChamferRect(c2, cyChild, bw, bh, 5f * s);
+            drawChamferRect(c3, cyChild, bw, bh, 5f * s);
+            sr.line(x + w / 2f, ry, x + w * 0.20f, cyChild + bh);
+            sr.line(x + w / 2f, ry, x + w * 0.50f, cyChild + bh);
+            sr.line(x + w / 2f, ry, x + w * 0.80f, cyChild + bh);
+        } else if (type == VisualType.TRIE_SEARCH) {
+            float rx = x + w / 2f, ry = y + h * 0.78f;
+            float l1 = x + w * 0.30f, r1 = x + w * 0.70f, y1 = y + h * 0.48f, y2 = y + h * 0.20f;
+            sr.setColor(CYAN_BRIGHT);
+            sr.line(rx, ry, l1, y1);
+            sr.line(rx, ry, r1, y1);
+            sr.line(l1, y1, x + w * 0.20f, y2);
+            sr.line(l1, y1, x + w * 0.40f, y2);
+            sr.line(r1, y1, x + w * 0.60f, y2);
+            sr.line(r1, y1, x + w * 0.80f, y2);
         }
         sr.end();
+    }
+
+    private void drawVisualLabels(Topic topic, float x, float y, float w, float h, float s) {
+        VisualType type = topic.visualType;
+        float cy = y + h / 2f;
+        if (type == VisualType.WEIGHTED_GRAPH || type == VisualType.ASTAR_FRONTIER || type == VisualType.DIJKSTRA_VS_BFS || type == VisualType.SECURITY_GUARDS || type == VisualType.RANSOMWARE) {
+            fontCode.setColor(RED_ALERT);
+            drawCentered(fontCode, "INGRESS", x + w * 0.14f, cy - 22f * s);
+            fontCode.setColor(CYAN_BRIGHT);
+            drawCentered(fontCode, "SERVER CORE", x + w * 0.86f, cy - 22f * s);
+        } else if (type == VisualType.NARY_TREE) {
+            fontCode.setColor(WHITE_PURE);
+            drawCentered(fontCode, "BASE TURRET", x + w / 2f, y + h * 0.72f + 18f * s);
+            fontCode.setColor(CYAN_BRIGHT);
+            drawCentered(fontCode, "INCREASE", x + w * 0.20f, y + h * 0.24f + 18f * s);
+            drawCentered(fontCode, "JUNCTION", x + w * 0.50f, y + h * 0.24f + 18f * s);
+            drawCentered(fontCode, "DEFENSIVE", x + w * 0.80f, y + h * 0.24f + 18f * s);
+        } else if (type == VisualType.SYSTEM_LAYERS) {
+            fontCode.setColor(CYAN_BRIGHT);
+            drawCentered(fontCode, "UI / RENDERING LAYER (LibGDX Screens)", x + w / 2f, y + h * 0.68f + 18f * s);
+            fontCode.setColor(AMBER_WARN);
+            drawCentered(fontCode, "SIMULATION & INVARIANT ENGINE", x + w / 2f, y + h * 0.40f + 18f * s);
+            fontCode.setColor(EMERALD_OK);
+            drawCentered(fontCode, "DSA CORE (Graphs, Min-Heap, Queue, Trie)", x + w / 2f, y + h * 0.12f + 18f * s);
+        } else if (type == VisualType.COMPLEXITY_CHART) {
+            String[] labels = { "O(1)", "O(log n)", "O(n)", "O(n log n)", "O(n^2)" };
+            float bw = (w - 140f * s) / 5f;
+            fontCode.setColor(TEXT_MUTED);
+            for (int i = 0; i < 5; i++) {
+                drawCentered(fontCode, labels[i], x + 40f * s + i * (bw + 16f * s) + bw / 2f, y + 12f * s);
+            }
+        }
+    }
+
+    private void drawDiamondFilled(float cx, float cy, float r) {
+        sr.triangle(cx, cy + r, cx + r, cy, cx, cy - r);
+        sr.triangle(cx, cy + r, cx, cy - r, cx - r, cy);
+    }
+
+    private void drawShield(float cx, float cy, float r) {
+        sr.rect(cx - r * 0.6f, cy - r * 0.2f, r * 1.2f, r * 0.85f);
+        sr.triangle(cx - r * 0.6f, cy - r * 0.2f, cx + r * 0.6f, cy - r * 0.2f, cx, cy - r);
     }
 
     private void goBack() {
@@ -635,6 +838,11 @@ public class LessonNotebookScreen implements Screen {
     private void drawCentered(BitmapFont font, String text, float cx, float y) {
         layout.setText(font, text);
         font.draw(batch, text, cx - layout.width / 2f, y);
+    }
+
+    private void drawRightAligned(BitmapFont font, String text, float rx, float y) {
+        layout.setText(font, text);
+        font.draw(batch, text, rx - layout.width, y);
     }
 
     @Override
