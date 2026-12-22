@@ -448,7 +448,7 @@ public class MenuScreen implements Screen {
         drawOpenArc(cx, logoY, orbitR * 0.84f, rotB, 65f, 20);
         sr.end();
 
-        // 6. Top Center Trapezoid Header (drawn AFTER radar ring so it stays crisp and on top)
+        // 6. Top Center Trapezoid Header
         float trapWTop = 340f * uiScale;
         float trapWBot = 280f * uiScale;
         float trapH    = 50f * uiScale;
@@ -595,7 +595,7 @@ public class MenuScreen implements Screen {
             drawCentered(fontMicro, "GAMES", cx, h - 32f * uiScale);
         }
 
-        // Big Hero Logo (218f, framed cleanly inside 128f radar ring)
+        // Big Hero Logo
         if (logoTexture != null) {
             float logoSize = (218f + pulse * 4f) * uiScale;
             batch.setColor(1f, 1f, 1f, introAlpha);
@@ -668,14 +668,15 @@ public class MenuScreen implements Screen {
 
     private void onMenuSelect(int index) {
         Gdx.app.log("MenuScreen", "Selected: " + MENU_ITEMS[index]);
-        // Wire up each mode when its screen is ready:
-        // switch (index) {
-        //     case 0: game.setScreen(new StoryScreen(game)); break;
-        //     case 1: game.setScreen(new FreeplayScreen(game)); break;
-        //     case 2: game.setScreen(new NotebookScreen(game)); break;
-        //     case 3: game.setScreen(new TutorialScreen(game)); break;
-        //     case 4: game.setScreen(new OptionsScreen(game)); break;
-        // }
+        switch (index) {
+            case 3: // 04 TUTORIAL BRIEFING
+                game.setScreen(new TutorialBriefingScreen(game));
+                dispose();
+                break;
+            default:
+                // Wire up Story Mode (0), Freeplay (1), Lesson Notebook (2), Options (4) when ready
+                break;
+        }
     }
 
     private void drawOpenArc(float cx, float cy, float radius, float startDeg, float degrees, int segments) {
