@@ -6,30 +6,42 @@ import com.badlogic.gdx.Input;
 import com.badlogic.gdx.Screen;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.GL20;
+import com.badlogic.gdx.graphics.OrthographicCamera;
 import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.Texture.TextureFilter;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator;
+import com.badlogic.gdx.graphics.g2d.freetype.FreeTypeFontGenerator.FreeTypeFontParameter;
 import com.badlogic.gdx.graphics.glutils.ShapeRenderer;
 import com.badlogic.gdx.math.MathUtils;
 import com.badlogic.gdx.math.Rectangle;
+import com.badlogic.gdx.math.Vector2;
 import com.badlogic.gdx.utils.ScreenUtils;
+import com.badlogic.gdx.utils.viewport.FitViewport;
+import com.badlogic.gdx.utils.viewport.Viewport;
 
 public class SplashScreen implements Screen {
+    private static final float WORLD_W = 1280f;
+    private static final float WORLD_H = 720f;
+
     private final Game game;
+    private OrthographicCamera camera;
+    private Viewport viewport;
     private SpriteBatch batch;
     private ShapeRenderer sr;
     private BitmapFont fontPacket, fontGuard, fontSub, fontTag, fontSmall, fontBtn, fontMicro;
     private GlyphLayout layout;
 
-    // PacketGuard Logo Texture
     private Texture logoTexture;
     private static final String LOGO_PATH = "PacketGuardAssets/Logo & Assets/PacketGuard Logo.png";
+    private static final String FONT_PATH = "fonts/main.ttf";
 
     private float elapsed = 0f;
     private static final float LOAD_DURATION = 3.2f;
     private final Rectangle enterBtnBounds = new Rectangle();
+    private final Vector2 mousePos = new Vector2();
 
     // Floating background packet particles
     private static final int PARTICLE_COUNT = 28;
@@ -38,9 +50,8 @@ public class SplashScreen implements Screen {
     private final float[] pSpeed = new float[PARTICLE_COUNT];
     private final float[] pSize = new float[PARTICLE_COUNT];
     private final float[] pPhase = new float[PARTICLE_COUNT];
-    private boolean particlesInit = false;
 
-    // PacketGuard Color Palette
+    // Color Palette
     private static final Color BG_DARK = new Color(0.015f, 0.035f, 0.055f, 1f);
     private static final Color CYAN_BRIGHT = new Color(0.32f, 0.85f, 1f, 1f);
     private static final Color CYAN_SOFT = new Color(0.18f, 0.62f, 0.78f, 0.55f);
@@ -56,41 +67,66 @@ public class SplashScreen implements Screen {
 
     @Override
     public void show() {
+        camera = new OrthographicCamera();
+        viewport = new FitViewport(WORLD_W, WORLD_H, camera);
+        viewport.apply(true);
+
         batch = new SpriteBatch();
         sr = new ShapeRenderer();
         layout = new GlyphLayout();
 
-        fontPacket = createFont(3.2f, WHITE_PURE);
-        fontGuard = createFont(3.2f, CYAN_BRIGHT);
-        fontSub = createFont(1.05f, TEXT_MUTED);
-        fontTag = createFont(1.1f, new Color(0.65f, 0.78f, 0.85f, 1f));
-        fontSmall = createFont(0.85f, CYAN_BRIGHT);
-        fontBtn = createFont(1.0f, WHITE_PURE);
-        fontMicro = createFont(0.75f, new Color(0.42f, 0.56f, 0.64f, 1f));
+        // Crisp FreeType font if assets/fonts/main.ttf exists; otherwise smoothed default
+        if (Gdx.files.internal(FONT_PATH).exists()) {
+            FreeTypeFontGenerator gen = new FreeTypeFontGenerator(Gdx.files.internal(FONT_PATH));
+            fontPacket = makeTtf(gen, 54, WHITE_PURE);
+            fontGuard  = makeTtf(gen, 54, CYAN_BRIGHT);
+            fontSub    = makeTtf(gen, 18, TEXT_MUTED);
+            fontTag    = makeTtf(gen, 19, new Color(0.65f, 0.78f, 0.85f, 1f));
+            fontSmall  = makeTtf(gen, 15, CYAN_BRIGHT);
+            fontBtn    = makeTtf(gen, 17, WHITE_PURE);
+            fontMicro  = makeTtf(gen, 13, new Color(0.42f, 0.56f, 0.64f, 1f));
+            gen.dispose();
+        } else {
+            fontPacket = createFont(3.2f, WHITE_PURE);
+            fontGuard  = createFont(3.2f, CYAN_BRIGHT);
+            fontSub    = createFont(1.05f, TEXT_MUTED);
+            fontTag    = createFont(1.1f, new Color(0.65f, 0.78f, 0.85f, 1f));
+            fontSmall  = createFont(0.85f, CYAN_BRIGHT);
+            fontBtn    = createFont(1.0f, WHITE_PURE);
+            fontMicro  = createFont(0.75f, new Color(0.42f, 0.56f, 0.64f, 1f));
+        }
 
         if (Gdx.files.internal(LOGO_PATH).exists()) {
             logoTexture = new Texture(Gdx.files.internal(LOGO_PATH));
             logoTexture.setFilter(TextureFilter.Linear, TextureFilter.Linear);
-        } else {
-            Gdx.app.log("SplashScreen", "Logo not found at: " + LOGO_PATH);
         }
-    }
 
-    private void initParticles(float w, float h) {
         for (int i = 0; i < PARTICLE_COUNT; i++) {
-            pX[i] = MathUtils.random(0f, w);
-            pY[i] = MathUtils.random(0f, h);
+            pX[i] = MathUtils.random(0f, WORLD_W);
+            pY[i] = MathUtils.random(0f, WORLD_H);
             pSpeed[i] = MathUtils.random(18f, 55f);
             pSize[i] = MathUtils.random(1.5f, 3.2f);
             pPhase[i] = MathUtils.random(0f, MathUtils.PI2);
         }
-        particlesInit = true;
+    }
+
+    private BitmapFont makeTtf(FreeTypeFontGenerator gen, int size, Color color) {
+        FreeTypeFontParameter p = new FreeTypeFontParameter();
+        p.size = size;
+        p.color = color;
+        p.minFilter = TextureFilter.Linear;
+        p.magFilter = TextureFilter.Linear;
+        BitmapFont f = gen.generateFont(p);
+        f.setUseIntegerPositions(false);
+        return f;
     }
 
     private BitmapFont createFont(float scale, Color color) {
         BitmapFont f = new BitmapFont();
+        f.getRegion().getTexture().setFilter(TextureFilter.Linear, TextureFilter.Linear);
         f.getData().setScale(scale);
         f.setColor(color);
+        f.setUseIntegerPositions(false);
         return f;
     }
 
@@ -103,15 +139,10 @@ public class SplashScreen implements Screen {
         float introAlpha = Math.min(1f, elapsed / 0.8f);
         float pulse = 0.5f + 0.5f * MathUtils.sin(elapsed * 3.2f);
 
-        float w = Gdx.graphics.getWidth();
-        float h = Gdx.graphics.getHeight();
+        float w = WORLD_W;
+        float h = WORLD_H;
         float cx = w / 2f;
 
-        if (!particlesInit) {
-            initParticles(w, h);
-        }
-
-        // Update floating particles
         for (int i = 0; i < PARTICLE_COUNT; i++) {
             pY[i] += pSpeed[i] * delta;
             if (pY[i] > h + 10f) {
@@ -122,6 +153,10 @@ public class SplashScreen implements Screen {
 
         ScreenUtils.clear(BG_DARK);
 
+        camera.update();
+        sr.setProjectionMatrix(camera.combined);
+        batch.setProjectionMatrix(camera.combined);
+
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
@@ -130,8 +165,8 @@ public class SplashScreen implements Screen {
         sr.setColor(GRID_SUBTLE.r, GRID_SUBTLE.g, GRID_SUBTLE.b, GRID_SUBTLE.a * introAlpha);
         float step = 40f;
         float gridScroll = (elapsed * 8f) % step;
-        for (float x = 0; x < w; x += step) sr.line(x, 0, x, h);
-        for (float y = -step; y < h + step; y += step) sr.line(0, y + gridScroll, w, y + gridScroll);
+        for (float x = 0; x <= w; x += step) sr.line(x, 0, x, h);
+        for (float y = -step; y <= h + step; y += step) sr.line(0, y + gridScroll, w, y + gridScroll);
 
         sr.setColor(GRID_MAJOR.r, GRID_MAJOR.g, GRID_MAJOR.b, GRID_MAJOR.a * introAlpha);
         float[] vLines = { w * 0.085f, w * 0.285f, w * 0.48f, w * 0.725f, w * 0.915f };
@@ -185,11 +220,10 @@ public class SplashScreen implements Screen {
         sr.rect(0, scanY, w, 1.5f);
         sr.end();
 
-        // 3. Top Centered Orbital Radar Rings (behind your logo)
+        // 3. Top Centered Orbital Radar Rings
         float topLogoY = h * 0.74f + MathUtils.sin(elapsed * 1.8f) * 3.5f;
         drawOrbitDecor(cx, topLogoY, 92f, introAlpha);
 
-        // Fallback drawn shield if logo file fails to load
         if (logoTexture == null) {
             drawGlowingShield(cx, topLogoY, 76f, 92f, pulse, introAlpha);
         }
@@ -212,8 +246,8 @@ public class SplashScreen implements Screen {
             drawGlowingShield(headerStartX + inlineIconSize / 2f, titleY - 12f, 64f, 76f, pulse, introAlpha);
         }
 
-        // 5. Animated Progress Bar with Shimmer
-        float barW = Math.min(w * 0.32f, 420f);
+        // 5. Animated Progress Bar
+        float barW = 420f;
         float barH = 5f;
         float barX = cx - barW / 2f;
         float barY = h * 0.295f;
@@ -241,7 +275,7 @@ public class SplashScreen implements Screen {
         float dotsY = h * 0.235f;
         for (int i = 0; i < 3; i++) {
             float dotPulse = 0.5f + 0.5f * MathUtils.sin(elapsed * 4.5f - i * 1.1f);
-            float dx = cx - 88f + i * 78f;
+            float dx = cx - 125f + i * 110f;
             sr.setColor(GREEN_OK.r, GREEN_OK.g, GREEN_OK.b, (0.25f * dotPulse) * introAlpha);
             sr.circle(dx, dotsY, 5.5f + dotPulse * 2f, 16);
             sr.setColor(GREEN_OK.r, GREEN_OK.g, GREEN_OK.b, (0.65f + 0.35f * dotPulse) * introAlpha);
@@ -250,15 +284,15 @@ public class SplashScreen implements Screen {
         sr.end();
 
         // 6. "ENTER COMMAND CENTER" Button
-        float btnW = 248f;
-        float btnH = 50f;
+        float btnW = 264f;
+        float btnH = 52f;
         float btnX = cx - btnW / 2f;
-        float btnY = h * 0.135f;
+        float btnY = h * 0.13f;
         enterBtnBounds.set(btnX, btnY, btnW, btnH);
 
-        float mx = Gdx.input.getX();
-        float my = h - Gdx.input.getY();
-        boolean hovered = enterBtnBounds.contains(mx, my);
+        mousePos.set(Gdx.input.getX(), Gdx.input.getY());
+        viewport.unproject(mousePos);
+        boolean hovered = enterBtnBounds.contains(mousePos.x, mousePos.y);
 
         sr.begin(ShapeRenderer.ShapeType.Filled);
         if (hovered || ready) {
@@ -283,12 +317,9 @@ public class SplashScreen implements Screen {
         batch.begin();
 
         if (logoTexture != null) {
-            // Subtle breathing scale on the main emblem
             float mainSize = 132f + pulse * 4f;
             batch.setColor(1f, 1f, 1f, introAlpha);
             batch.draw(logoTexture, cx - mainSize / 2f, topLogoY - mainSize / 2f, mainSize, mainSize);
-
-            // Smaller inline logo beside PACKETGUARD
             batch.draw(logoTexture, headerStartX, titleY - 12f - inlineIconSize / 2f, inlineIconSize, inlineIconSize);
             batch.setColor(Color.WHITE);
         }
@@ -314,13 +345,13 @@ public class SplashScreen implements Screen {
                 (progress < 0.70f ? "CALIBRATING A* HEURISTICS..." : "A* PATHFINDER ONLINE  //  GRAPH MATRIX LOADED");
         fontMicro.draw(batch, statusText, barX, barY - 10f);
 
-        fontMicro.draw(batch, "FIREWALL CORE", cx - 80f, dotsY + 4f);
-        fontMicro.draw(batch, "THREAT DETECTOR", cx - 2f, dotsY + 4f);
-        fontMicro.draw(batch, "PRIORITY QUEUE", cx + 76f, dotsY + 4f);
+        fontMicro.draw(batch, "FIREWALL CORE", cx - 117f, dotsY + 4f);
+        fontMicro.draw(batch, "THREAT DETECTOR", cx - 7f, dotsY + 4f);
+        fontMicro.draw(batch, "PRIORITY QUEUE", cx + 103f, dotsY + 4f);
 
-        drawCentered(fontBtn, "ENTER COMMAND CENTER", cx, btnY + 33f);
+        drawCentered(fontBtn, "ENTER COMMAND CENTER", cx, btnY + 34f);
         String subBtn = ready ? (pulse > 0.4f ? "CLICK OR PRESS ENTER" : "SYSTEM READY") : "STANDBY...";
-        drawCentered(fontMicro, subBtn, cx, btnY + 14f);
+        drawCentered(fontMicro, subBtn, cx, btnY + 15f);
 
         batch.end();
 
@@ -413,7 +444,11 @@ public class SplashScreen implements Screen {
         font.draw(batch, text, rx - layout.width, y);
     }
 
-    @Override public void resize(int width, int height) {}
+    @Override
+    public void resize(int width, int height) {
+        viewport.update(width, height, true);
+    }
+
     @Override public void pause() {}
     @Override public void resume() {}
     @Override public void hide() {}
