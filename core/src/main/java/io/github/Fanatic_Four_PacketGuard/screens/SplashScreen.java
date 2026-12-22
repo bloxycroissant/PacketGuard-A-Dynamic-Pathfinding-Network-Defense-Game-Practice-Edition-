@@ -28,7 +28,7 @@ public class SplashScreen implements Screen {
     private Viewport viewport;
     private SpriteBatch batch;
     private ShapeRenderer sr;
-    private BitmapFont fontPacket, fontGuard, fontSub, fontTag, fontSmall, fontBtn, fontMicro;
+    private BitmapFont fontPacket, fontGuard, fontSub, fontTag, fontSmall, fontBtn, fontMicro, fontCode;
     private GlyphLayout layout;
 
     private Texture logoTexture;
@@ -44,13 +44,34 @@ public class SplashScreen implements Screen {
     private final Rectangle enterBtnBounds = new Rectangle();
     private final Vector2 mousePos = new Vector2();
 
-    // Floating background packet particles (normalized 0..1 so they scale with window)
-    private static final int PARTICLE_COUNT = 30;
+    // Floating background packet particles (normalized 0..1)
+    private static final int PARTICLE_COUNT = 34;
     private final float[] pX = new float[PARTICLE_COUNT];
     private final float[] pY = new float[PARTICLE_COUNT];
     private final float[] pSpeed = new float[PARTICLE_COUNT];
     private final float[] pSize = new float[PARTICLE_COUNT];
     private final float[] pPhase = new float[PARTICLE_COUNT];
+
+    // Subtle falling hex / binary packet streams (left cyber panel)
+    private static final String[] STREAM_TOKENS = {
+        "01", "10", "FF", "A*", "443", "SYN", "ACK", "0x7F", "TLS", "256", "HEX", "0x1A"
+    };
+    private static final int STREAM_COUNT = 14;
+    private final float[] sX = new float[STREAM_COUNT];
+    private final float[] sY = new float[STREAM_COUNT];
+    private final float[] sSpeed = new float[STREAM_COUNT];
+    private final int[] sToken = new int[STREAM_COUNT];
+
+    // Background network graph nodes & edges (matching MenuScreen)
+    private static final float[][] NET_NODES = {
+        { 0.08f, 0.80f }, { 0.16f, 0.64f }, { 0.11f, 0.44f }, { 0.22f, 0.30f },
+        { 0.80f, 0.72f }, { 0.90f, 0.56f }, { 0.84f, 0.36f }, { 0.93f, 0.22f },
+        { 0.73f, 0.50f }, { 0.27f, 0.78f }
+    };
+    private static final int[][] NET_EDGES = {
+        { 0, 1 }, { 1, 2 }, { 2, 3 }, { 1, 9 },
+        { 4, 5 }, { 5, 6 }, { 6, 7 }, { 4, 8 }, { 8, 6 }
+    };
 
     private static final String[] STATUS_LABELS = {
         "FIREWALL CORE",
@@ -58,12 +79,14 @@ public class SplashScreen implements Screen {
         "PRIORITY QUEUE"
     };
 
-    // Color Palette
-    private static final Color BG_DARK     = new Color(0.015f, 0.035f, 0.055f, 1f);
+    // Color Palette (matched to MenuScreen)
+    private static final Color BG_LEFT     = new Color(0.020f, 0.048f, 0.078f, 1f);
+    private static final Color BG_RIGHT    = new Color(0.042f, 0.150f, 0.220f, 1f);
     private static final Color CYAN_BRIGHT = new Color(0.32f, 0.85f, 1f, 1f);
     private static final Color CYAN_SOFT   = new Color(0.18f, 0.62f, 0.78f, 0.55f);
-    private static final Color GRID_SUBTLE = new Color(0.12f, 0.35f, 0.45f, 0.14f);
-    private static final Color GRID_MAJOR  = new Color(0.18f, 0.65f, 0.85f, 0.25f);
+    private static final Color CYAN_GLOW   = new Color(0.20f, 0.70f, 0.88f, 1f);
+    private static final Color PURPLE_ACC  = new Color(0.54f, 0.42f, 0.96f, 1f);
+    private static final Color GRID_SUBTLE = new Color(0.12f, 0.35f, 0.45f, 0.10f);
     private static final Color WHITE_PURE  = new Color(0.95f, 0.98f, 1f, 1f);
     private static final Color TEXT_SUB    = new Color(0.75f, 0.85f, 0.92f, 1f);
     private static final Color TEXT_TAG    = new Color(0.68f, 0.80f, 0.88f, 1f);
@@ -104,17 +127,18 @@ public class SplashScreen implements Screen {
             fontSub   = makeTtf(uiGen, 18, TEXT_SUB);
             fontTag   = makeTtf(uiGen, 19, TEXT_TAG);
             fontSmall = makeTtf(uiGen, 15, CYAN_BRIGHT);
-            fontMicro = makeTtf(uiGen, 13, TEXT_MICRO);
+            fontMicro = makeTtf(uiGen, 12, TEXT_MICRO);
+            fontCode  = makeTtf(uiGen, 11, CYAN_GLOW);
             uiGen.dispose();
         } else {
             fontSub   = createFont(TEXT_SUB, true);
             fontTag   = createFont(TEXT_TAG, true);
             fontSmall = createFont(CYAN_BRIGHT, true);
             fontMicro = createFont(TEXT_MICRO, true);
+            fontCode  = createFont(CYAN_GLOW, true);
         }
 
         if (Gdx.files.internal(LOGO_PATH).exists()) {
-            // 'true' generates mipmaps so downscaling looks smooth instead of jagged
             logoTexture = new Texture(Gdx.files.internal(LOGO_PATH), true);
             logoTexture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
         }
@@ -122,9 +146,16 @@ public class SplashScreen implements Screen {
         for (int i = 0; i < PARTICLE_COUNT; i++) {
             pX[i] = MathUtils.random(0f, 1f);
             pY[i] = MathUtils.random(0f, 1f);
-            pSpeed[i] = MathUtils.random(0.025f, 0.08f);
-            pSize[i] = MathUtils.random(1.5f, 3.2f);
+            pSpeed[i] = MathUtils.random(0.02f, 0.07f);
+            pSize[i] = MathUtils.random(1.4f, 3.0f);
             pPhase[i] = MathUtils.random(0f, MathUtils.PI2);
+        }
+
+        for (int i = 0; i < STREAM_COUNT; i++) {
+            sX[i] = MathUtils.random(0.02f, 0.25f);
+            sY[i] = MathUtils.random(0.10f, 0.96f);
+            sSpeed[i] = MathUtils.random(0.04f, 0.11f);
+            sToken[i] = MathUtils.random(0, STREAM_TOKENS.length - 1);
         }
     }
 
@@ -163,7 +194,6 @@ public class SplashScreen implements Screen {
 
         if (w <= 0 || h <= 0) return;
 
-        // Dynamic UI scale based on current window size
         float uiScale = MathUtils.clamp(Math.min(w / 1280f, h / 720f), 0.55f, 1.35f);
 
         if (hasTitleTtf) {
@@ -181,14 +211,15 @@ public class SplashScreen implements Screen {
             fontTag.getData().setScale(uiScale);
             fontSmall.getData().setScale(uiScale);
             fontMicro.getData().setScale(uiScale);
+            fontCode.getData().setScale(uiScale);
         } else {
             fontSub.getData().setScale(1.05f * uiScale);
             fontTag.getData().setScale(1.1f * uiScale);
             fontSmall.getData().setScale(0.85f * uiScale);
             fontMicro.getData().setScale(0.75f * uiScale);
+            fontCode.getData().setScale(0.65f * uiScale);
         }
 
-        // Update particles (normalized 0..1)
         for (int i = 0; i < PARTICLE_COUNT; i++) {
             pY[i] += pSpeed[i] * delta;
             if (pY[i] > 1.02f) {
@@ -197,7 +228,16 @@ public class SplashScreen implements Screen {
             }
         }
 
-        ScreenUtils.clear(BG_DARK);
+        for (int i = 0; i < STREAM_COUNT; i++) {
+            sY[i] -= sSpeed[i] * delta;
+            if (sY[i] < 0.08f) {
+                sY[i] = 0.96f;
+                sX[i] = MathUtils.random(0.02f, 0.25f);
+                sToken[i] = MathUtils.random(0, STREAM_TOKENS.length - 1);
+            }
+        }
+
+        ScreenUtils.clear(BG_LEFT);
 
         camera.update();
         sr.setProjectionMatrix(camera.combined);
@@ -206,19 +246,43 @@ public class SplashScreen implements Screen {
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
-        // 1. Edge-to-Edge Background Grid & Major Blueprint Guide Lines
+        // 1. Diagonal Split Background (matched to MenuScreen)
+        float splitBottomX = w * 0.21f;
+        float splitTopX    = w * 0.43f;
+
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(BG_RIGHT);
+        sr.triangle(splitBottomX, 0, w, 0, w, h);
+        sr.triangle(splitBottomX, 0, w, h, splitTopX, h);
+
+        // Bottom-left mini telemetry box
+        float telW = 195f * uiScale;
+        float telH = 74f * uiScale;
+        float telX = 20f * uiScale;
+        float telY = 46f * uiScale;
+        sr.setColor(0.02f, 0.06f, 0.10f, 0.65f * introAlpha);
+        sr.rect(telX, telY, telW, telH);
+        sr.end();
+
+        // 2. Background Grid, Diagonal Beam, Corner Brackets & Network Graph Edges
         sr.begin(ShapeRenderer.ShapeType.Line);
         sr.setColor(GRID_SUBTLE.r, GRID_SUBTLE.g, GRID_SUBTLE.b, GRID_SUBTLE.a * introAlpha);
-        float step = 40f * uiScale;
+        float step = 44f * uiScale;
         float gridScroll = (elapsed * 8f * uiScale) % step;
         for (float x = 0; x <= w; x += step) sr.line(x, 0, x, h);
         for (float y = -step; y <= h + step; y += step) sr.line(0, y + gridScroll, w, y + gridScroll);
 
-        sr.setColor(GRID_MAJOR.r, GRID_MAJOR.g, GRID_MAJOR.b, GRID_MAJOR.a * introAlpha);
-        float[] vLines = { w * 0.085f, w * 0.285f, w * 0.48f, w * 0.725f, w * 0.915f };
-        float[] hLines = { h * 0.79f, h * 0.50f, h * 0.14f };
-        for (float vx : vLines) sr.line(vx, 0, vx, h);
-        for (float hy : hLines) sr.line(0, hy, w, hy);
+        // Glowing diagonal beam
+        Gdx.gl.glLineWidth(2.0f);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, (0.24f + 0.14f * pulse) * introAlpha);
+        sr.line(splitBottomX, 0, splitTopX, h);
+        Gdx.gl.glLineWidth(1f);
+
+        // Telemetry panel outline
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.28f * introAlpha);
+        sr.rect(telX, telY, telW, telH);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.65f * introAlpha);
+        sr.line(telX, telY + telH, telX + 42f * uiScale, telY + telH);
 
         // Outer Frame Brackets
         sr.setColor(CYAN_SOFT.r, CYAN_SOFT.g, CYAN_SOFT.b, CYAN_SOFT.a * introAlpha);
@@ -233,40 +297,55 @@ public class SplashScreen implements Screen {
         sr.line(pad, pad, pad, pad + bH);
         sr.line(w - pad, pad, w - pad - bLen, pad);
         sr.line(w - pad, pad, w - pad, pad + bH);
+
+        // Network graph edges
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.14f * introAlpha);
+        for (int[] edge : NET_EDGES) {
+            sr.line(NET_NODES[edge[0]][0] * w, NET_NODES[edge[0]][1] * h,
+                    NET_NODES[edge[1]][0] * w, NET_NODES[edge[1]][1] * h);
+        }
         sr.end();
 
-        // 2. Traveling Circuit Pulses & Particles
+        // 3. Traveling Packets, Beam Pulse, Particles & CRT Scanline
         sr.begin(ShapeRenderer.ShapeType.Filled);
-        for (int i = 0; i < vLines.length; i++) {
-            float py = ((elapsed * (110f + i * 25f) * uiScale + i * 190f) % (h + 120f)) - 60f;
-            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.22f * introAlpha);
-            sr.rect(vLines[i] - 1.5f, py - 35f * uiScale, 3f, 70f * uiScale);
-            sr.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, 0.85f * introAlpha);
-            sr.circle(vLines[i], py, 2.2f * uiScale, 12);
+        for (float[] node : NET_NODES) {
+            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.35f * introAlpha);
+            sr.circle(node[0] * w, node[1] * h, 3.0f * uiScale, 12);
         }
-        for (int i = 0; i < hLines.length; i++) {
-            float px = ((elapsed * (140f + i * 35f) * uiScale + i * 260f) % (w + 160f)) - 80f;
-            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.20f * introAlpha);
-            sr.rect(px - 45f * uiScale, hLines[i] - 1.5f, 90f * uiScale, 3f);
-            sr.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, 0.8f * introAlpha);
-            sr.circle(px, hLines[i], 2.0f * uiScale, 12);
+        for (int i = 0; i < NET_EDGES.length; i++) {
+            float t = ((elapsed * (0.28f + i * 0.04f)) + i * 0.23f) % 1f;
+            int a = NET_EDGES[i][0];
+            int b = NET_EDGES[i][1];
+            float px = MathUtils.lerp(NET_NODES[a][0] * w, NET_NODES[b][0] * w, t);
+            float py = MathUtils.lerp(NET_NODES[a][1] * h, NET_NODES[b][1] * h, t);
+            sr.setColor(i % 2 == 0 ? CYAN_BRIGHT : PURPLE_ACC);
+            sr.circle(px, py, 2.5f * uiScale, 10);
         }
+
+        // Beam dot pulse riding up the diagonal split line
+        float beamT = (elapsed * 0.26f) % 1f;
+        float bx = MathUtils.lerp(splitBottomX, splitTopX, beamT);
+        float by = h * beamT;
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.42f * introAlpha);
+        sr.circle(bx, by, 5.5f * uiScale, 14);
+        sr.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, 0.88f * introAlpha);
+        sr.circle(bx, by, 2.2f * uiScale, 12);
 
         for (int i = 0; i < PARTICLE_COUNT; i++) {
             float flicker = 0.35f + 0.65f * (0.5f + 0.5f * MathUtils.sin(elapsed * 2.5f + pPhase[i]));
-            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.35f * flicker * introAlpha);
+            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.32f * flicker * introAlpha);
             sr.circle(pX[i] * w, pY[i] * h, pSize[i] * uiScale, 10);
         }
 
         // Horizontal CRT Scanline Sweep
-        float scanY = h - ((elapsed * 130f * uiScale) % (h + 80f)) + 40f;
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.045f * introAlpha);
-        sr.rect(0, scanY - 18f * uiScale, w, 36f * uiScale);
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.12f * introAlpha);
+        float scanY = h - ((elapsed * 120f * uiScale) % (h + 80f)) + 40f;
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.04f * introAlpha);
+        sr.rect(0, scanY - 16f * uiScale, w, 32f * uiScale);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.10f * introAlpha);
         sr.rect(0, scanY, w, 1.5f);
         sr.end();
 
-        // 3. Top Centered Orbital Radar Rings (enlarged for bigger logo)
+        // 4. Top Centered Orbital Radar Rings + Tactical Degree Ticks
         float topLogoY = h * 0.75f + MathUtils.sin(elapsed * 1.8f) * 3.5f * uiScale;
         drawOrbitDecor(cx, topLogoY, 118f * uiScale, uiScale, introAlpha);
 
@@ -274,10 +353,10 @@ public class SplashScreen implements Screen {
             drawGlowingShield(cx, topLogoY, 96f * uiScale, 116f * uiScale, pulse, introAlpha);
         }
 
-        // 4. Title positioning with crisp vector shield + checkmark
+        // 5. Title positioning with crisp vector shield + checkmark
         float titleY = h * 0.525f;
         String packetTxt = "PACKET";
-        String guardTxt = "GUARD";
+        String guardTxt  = "GUARD";
         layout.setText(fontPacket, packetTxt);
         float packetW = layout.width;
         layout.setText(fontGuard, guardTxt);
@@ -291,7 +370,7 @@ public class SplashScreen implements Screen {
         drawGlowingShield(headerStartX + inlineIconSize / 2f, titleY - 10f * uiScale,
                 56f * uiScale, 68f * uiScale, pulse, introAlpha);
 
-        // 5. Animated Progress Bar
+        // 6. Animated Progress Bar
         float barW = Math.min(w * 0.45f, 420f * uiScale);
         float barH = 5f * uiScale;
         float barX = cx - barW / 2f;
@@ -342,7 +421,7 @@ public class SplashScreen implements Screen {
         }
         sr.end();
 
-        // 6. "ENTER COMMAND CENTER" Button
+        // 7. "ENTER COMMAND CENTER" Button
         float btnW = 264f * uiScale;
         float btnH = 52f * uiScale;
         float btnX = cx - btnW / 2f;
@@ -373,8 +452,23 @@ public class SplashScreen implements Screen {
 
         Gdx.gl.glDisable(GL20.GL_BLEND);
 
-        // 7. Draw Top Logo Image & Text Overlays
+        // 8. Draw Code Streams, Telemetry, Top Logo Image & Text Overlays
         batch.begin();
+
+        fontCode.setColor(CYAN_GLOW.r, CYAN_GLOW.g, CYAN_GLOW.b, 0.20f * introAlpha);
+        for (int i = 0; i < STREAM_COUNT; i++) {
+            fontCode.draw(batch, STREAM_TOKENS[sToken[i]], sX[i] * w, sY[i] * h);
+        }
+
+        // Bottom-left boot telemetry box
+        float tx = telX + 10f * uiScale;
+        fontCode.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.85f * introAlpha);
+        fontCode.draw(batch, "// BOOT TELEMETRY", tx, telY + telH - 10f * uiScale);
+        fontCode.setColor(ready ? GREEN_OK : CYAN_BRIGHT);
+        fontCode.draw(batch, ready ? "IDS: ONLINE   TLS: OK" : "IDS: SYNCING  TLS: INIT", tx, telY + telH - 28f * uiScale);
+        fontCode.setColor(TEXT_MICRO.r, TEXT_MICRO.g, TEXT_MICRO.b, 0.85f * introAlpha);
+        fontCode.draw(batch, "FIREWALL: LAYER 7", tx, telY + telH - 44f * uiScale);
+        fontCode.draw(batch, "PORT 443: " + (ready ? "SECURE" : "HANDSHAKE"), tx, telY + telH - 60f * uiScale);
 
         if (logoTexture != null) {
             float mainSize = (175f + pulse * 4f) * uiScale;
@@ -415,10 +509,12 @@ public class SplashScreen implements Screen {
 
         batch.end();
 
+        // Transition to MenuScreen on button click, Enter, or Space
         if ((Gdx.input.justTouched() && hovered)
                 || Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
                 || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
-            // game.setScreen(new TitleScreen(game));
+            game.setScreen(new MenuScreen(game));
+            dispose();
         }
     }
 
@@ -435,8 +531,8 @@ public class SplashScreen implements Screen {
     private void drawOrbitDecor(float cx, float cy, float radius, float uiScale, float alpha) {
         float sweepAngle = (-elapsed * 95f) % 360f;
         sr.begin(ShapeRenderer.ShapeType.Filled);
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.08f * alpha);
-        sr.arc(cx, cy, radius * 0.96f, sweepAngle, 38f, 24);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.09f * alpha);
+        sr.arc(cx, cy, radius * 0.96f, sweepAngle, 42f, 24);
         sr.end();
 
         sr.begin(ShapeRenderer.ShapeType.Line);
@@ -445,12 +541,23 @@ public class SplashScreen implements Screen {
         sr.setColor(0.22f, 0.72f, 0.90f, 0.16f * alpha);
         sr.circle(cx, cy, radius * 0.78f, 64);
 
+        // Tactical radar degree ticks
+        for (int i = 0; i < 24; i++) {
+            float deg = i * 15f + (elapsed * 6f);
+            float rad = MathUtils.degreesToRadians * deg;
+            float rIn = radius * (i % 3 == 0 ? 0.94f : 0.97f);
+            float rOut = radius * 1.02f;
+            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, (i % 3 == 0 ? 0.45f : 0.22f) * alpha);
+            sr.line(cx + MathUtils.cos(rad) * rIn, cy + MathUtils.sin(rad) * rIn,
+                    cx + MathUtils.cos(rad) * rOut, cy + MathUtils.sin(rad) * rOut);
+        }
+
         float rotA = (elapsed * 45f) % 360f;
         float rotB = (-elapsed * 32f) % 360f;
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.45f * alpha);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.48f * alpha);
         sr.arc(cx, cy, radius * 1.10f, rotA, 50f, 20);
         sr.arc(cx, cy, radius * 1.10f, rotA + 180f, 50f, 20);
-        sr.setColor(0.55f, 0.45f, 0.95f, 0.38f * alpha);
+        sr.setColor(PURPLE_ACC.r, PURPLE_ACC.g, PURPLE_ACC.b, 0.42f * alpha);
         sr.arc(cx, cy, radius * 0.66f, rotB, 70f, 20);
         sr.end();
 
@@ -526,6 +633,7 @@ public class SplashScreen implements Screen {
         fontSmall.dispose();
         fontBtn.dispose();
         fontMicro.dispose();
+        fontCode.dispose();
         if (logoTexture != null) {
             logoTexture.dispose();
         }
