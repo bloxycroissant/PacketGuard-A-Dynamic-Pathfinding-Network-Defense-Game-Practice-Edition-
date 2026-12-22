@@ -44,7 +44,7 @@ public class SplashScreen implements Screen {
     private final Rectangle enterBtnBounds = new Rectangle();
     private final Vector2 mousePos = new Vector2();
 
-    // Floating background packet particles (normalized 0..1)
+    // Floating background particles (normalized 0..1)
     private static final int PARTICLE_COUNT = 34;
     private final float[] pX = new float[PARTICLE_COUNT];
     private final float[] pY = new float[PARTICLE_COUNT];
@@ -52,7 +52,7 @@ public class SplashScreen implements Screen {
     private final float[] pSize = new float[PARTICLE_COUNT];
     private final float[] pPhase = new float[PARTICLE_COUNT];
 
-    // Subtle falling hex / binary packet streams (left cyber panel)
+    // Falling hex/binary stream tokens
     private static final String[] STREAM_TOKENS = {
         "01", "10", "FF", "A*", "443", "SYN", "ACK", "0x7F", "TLS", "256", "HEX", "0x1A"
     };
@@ -62,7 +62,7 @@ public class SplashScreen implements Screen {
     private final float[] sSpeed = new float[STREAM_COUNT];
     private final int[] sToken = new int[STREAM_COUNT];
 
-    // Background network graph nodes & edges (matching MenuScreen)
+    // Background network graph nodes & edges
     private static final float[][] NET_NODES = {
         { 0.08f, 0.80f }, { 0.16f, 0.64f }, { 0.11f, 0.44f }, { 0.22f, 0.30f },
         { 0.80f, 0.72f }, { 0.90f, 0.56f }, { 0.84f, 0.36f }, { 0.93f, 0.22f },
@@ -79,19 +79,20 @@ public class SplashScreen implements Screen {
         "PRIORITY QUEUE"
     };
 
-    // Color Palette (matched to MenuScreen)
-    private static final Color BG_LEFT     = new Color(0.020f, 0.048f, 0.078f, 1f);
-    private static final Color BG_RIGHT    = new Color(0.042f, 0.150f, 0.220f, 1f);
-    private static final Color CYAN_BRIGHT = new Color(0.32f, 0.85f, 1f, 1f);
-    private static final Color CYAN_SOFT   = new Color(0.18f, 0.62f, 0.78f, 0.55f);
-    private static final Color CYAN_GLOW   = new Color(0.20f, 0.70f, 0.88f, 1f);
-    private static final Color PURPLE_ACC  = new Color(0.54f, 0.42f, 0.96f, 1f);
-    private static final Color GRID_SUBTLE = new Color(0.12f, 0.35f, 0.45f, 0.10f);
-    private static final Color WHITE_PURE  = new Color(0.95f, 0.98f, 1f, 1f);
-    private static final Color TEXT_SUB    = new Color(0.75f, 0.85f, 0.92f, 1f);
-    private static final Color TEXT_TAG    = new Color(0.68f, 0.80f, 0.88f, 1f);
-    private static final Color TEXT_MICRO  = new Color(0.54f, 0.68f, 0.76f, 1f);
-    private static final Color GREEN_OK    = new Color(0.25f, 0.92f, 0.55f, 1f);
+    // Hybrid Palette: #5 Navy/Cyan + #3 Emerald/Teal + #1 Yellow Warning + #5 Red Alert
+    private static final Color BG_LEFT      = new Color(0.020f, 0.048f, 0.078f, 1f);
+    private static final Color BG_RIGHT     = new Color(0.042f, 0.150f, 0.220f, 1f);
+    private static final Color CYAN_BRIGHT  = new Color(0.32f, 0.85f, 1f, 1f);
+    private static final Color CYAN_SOFT    = new Color(0.18f, 0.62f, 0.78f, 0.55f);
+    private static final Color CYAN_GLOW    = new Color(0.20f, 0.70f, 0.88f, 1f);
+    private static final Color EMERALD_OK   = new Color(0.18f, 0.90f, 0.64f, 1f);
+    private static final Color AMBER_WARN   = new Color(1.00f, 0.78f, 0.18f, 1f);
+    private static final Color RED_ALERT    = new Color(0.95f, 0.28f, 0.34f, 1f);
+    private static final Color GRID_SUBTLE  = new Color(0.12f, 0.35f, 0.45f, 0.10f);
+    private static final Color WHITE_PURE   = new Color(0.95f, 0.98f, 1f, 1f);
+    private static final Color TEXT_SUB     = new Color(0.75f, 0.85f, 0.92f, 1f);
+    private static final Color TEXT_TAG     = new Color(0.68f, 0.80f, 0.88f, 1f);
+    private static final Color TEXT_MICRO   = new Color(0.54f, 0.68f, 0.76f, 1f);
 
     public SplashScreen(Game game) {
         this.game = game;
@@ -246,7 +247,7 @@ public class SplashScreen implements Screen {
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
-        // 1. Diagonal Split Background (matched to MenuScreen)
+        // 1. Diagonal Split Background
         float splitBottomX = w * 0.21f;
         float splitTopX    = w * 0.43f;
 
@@ -255,16 +256,40 @@ public class SplashScreen implements Screen {
         sr.triangle(splitBottomX, 0, w, 0, w, h);
         sr.triangle(splitBottomX, 0, w, h, splitTopX, h);
 
-        // Bottom-left mini telemetry box
-        float telW = 195f * uiScale;
-        float telH = 74f * uiScale;
+        // Bottom-left chamfered Boot Telemetry panel (#5 + #3)
+        float telW = 210f * uiScale;
+        float telH = 82f * uiScale;
         float telX = 20f * uiScale;
-        float telY = 46f * uiScale;
+        float telY = 48f * uiScale;
+        float cCut = 12f * uiScale;
+        sr.setColor(0.02f, 0.06f, 0.10f, 0.72f * introAlpha);
+        sr.rect(telX, telY, telW - cCut, telH);
+        sr.rect(telX + telW - cCut, telY, cCut, telH - cCut);
+        sr.triangle(telX + telW - cCut, telY + telH - cCut,
+                    telX + telW - cCut, telY + telH,
+                    telX + telW, telY + telH - cCut);
+
+        // Bottom-right vertical spectrum equalizer panel (#5)
+        float eqW = 148f * uiScale;
+        float eqH = 56f * uiScale;
+        float eqX = w - eqW - 20f * uiScale;
+        float eqY = 48f * uiScale;
         sr.setColor(0.02f, 0.06f, 0.10f, 0.65f * introAlpha);
-        sr.rect(telX, telY, telW, telH);
+        sr.rect(eqX, eqY, eqW, eqH);
+
+        int barCount = 12;
+        float bGap = 4f * uiScale;
+        float bW = (eqW - 20f * uiScale - (barCount - 1) * bGap) / barCount;
+        for (int i = 0; i < barCount; i++) {
+            float wave = 0.25f + 0.75f * (0.5f + 0.5f * MathUtils.sin(elapsed * (3.2f + i * 0.25f) + i * 0.8f));
+            float bH = (eqH - 22f * uiScale) * wave;
+            Color bc = (i >= 9 && !ready) ? AMBER_WARN : (ready ? EMERALD_OK : CYAN_BRIGHT);
+            sr.setColor(bc.r, bc.g, bc.b, 0.72f * introAlpha);
+            sr.rect(eqX + 10f * uiScale + i * (bW + bGap), eqY + 8f * uiScale, bW, bH);
+        }
         sr.end();
 
-        // 2. Background Grid, Diagonal Beam, Corner Brackets & Network Graph Edges
+        // 2. Background Grid, Diagonal Beam, Chamfered Frames & Network Graph Edges
         sr.begin(ShapeRenderer.ShapeType.Line);
         sr.setColor(GRID_SUBTLE.r, GRID_SUBTLE.g, GRID_SUBTLE.b, GRID_SUBTLE.a * introAlpha);
         float step = 44f * uiScale;
@@ -278,11 +303,15 @@ public class SplashScreen implements Screen {
         sr.line(splitBottomX, 0, splitTopX, h);
         Gdx.gl.glLineWidth(1f);
 
-        // Telemetry panel outline
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.28f * introAlpha);
-        sr.rect(telX, telY, telW, telH);
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.65f * introAlpha);
-        sr.line(telX, telY + telH, telX + 42f * uiScale, telY + telH);
+        // Chamfered outline for Telemetry box
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.42f * introAlpha);
+        drawChamferRect(telX, telY, telW, telH, cCut);
+        sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.85f * introAlpha);
+        sr.line(telX, telY + telH, telX + 46f * uiScale, telY + telH);
+
+        // Equalizer panel border
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.35f * introAlpha);
+        sr.rect(eqX, eqY, eqW, eqH);
 
         // Outer Frame Brackets
         sr.setColor(CYAN_SOFT.r, CYAN_SOFT.g, CYAN_SOFT.b, CYAN_SOFT.a * introAlpha);
@@ -318,11 +347,10 @@ public class SplashScreen implements Screen {
             int b = NET_EDGES[i][1];
             float px = MathUtils.lerp(NET_NODES[a][0] * w, NET_NODES[b][0] * w, t);
             float py = MathUtils.lerp(NET_NODES[a][1] * h, NET_NODES[b][1] * h, t);
-            sr.setColor(i % 2 == 0 ? CYAN_BRIGHT : PURPLE_ACC);
+            sr.setColor(i % 3 == 0 ? EMERALD_OK : (i % 3 == 1 ? CYAN_BRIGHT : AMBER_WARN));
             sr.circle(px, py, 2.5f * uiScale, 10);
         }
 
-        // Beam dot pulse riding up the diagonal split line
         float beamT = (elapsed * 0.26f) % 1f;
         float bx = MathUtils.lerp(splitBottomX, splitTopX, beamT);
         float by = h * beamT;
@@ -337,7 +365,6 @@ public class SplashScreen implements Screen {
             sr.circle(pX[i] * w, pY[i] * h, pSize[i] * uiScale, 10);
         }
 
-        // Horizontal CRT Scanline Sweep
         float scanY = h - ((elapsed * 120f * uiScale) % (h + 80f)) + 40f;
         sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.04f * introAlpha);
         sr.rect(0, scanY - 16f * uiScale, w, 32f * uiScale);
@@ -345,12 +372,12 @@ public class SplashScreen implements Screen {
         sr.rect(0, scanY, w, 1.5f);
         sr.end();
 
-        // 4. Top Centered Orbital Radar Rings + Tactical Degree Ticks
-        float topLogoY = h * 0.75f + MathUtils.sin(elapsed * 1.8f) * 3.5f * uiScale;
-        drawOrbitDecor(cx, topLogoY, 118f * uiScale, uiScale, introAlpha);
+        // 4. Top Centered Orbital Radar Rings + Tactical Degree Ticks (BIGGER LOGO)
+        float topLogoY = h * 0.76f + MathUtils.sin(elapsed * 1.8f) * 3.5f * uiScale;
+        drawOrbitDecor(cx, topLogoY, 150f * uiScale, uiScale, introAlpha);
 
         if (logoTexture == null) {
-            drawGlowingShield(cx, topLogoY, 96f * uiScale, 116f * uiScale, pulse, introAlpha);
+            drawGlowingShield(cx, topLogoY, 120f * uiScale, 145f * uiScale, pulse, introAlpha);
         }
 
         // 5. Title positioning with crisp vector shield + checkmark
@@ -370,34 +397,31 @@ public class SplashScreen implements Screen {
         drawGlowingShield(headerStartX + inlineIconSize / 2f, titleY - 10f * uiScale,
                 56f * uiScale, 68f * uiScale, pulse, introAlpha);
 
-        // 6. Animated Progress Bar
+        // 6. Segmented Tactical Progress Bar (#3 Emerald/Teal + #1 Yellow Warning tip)
         float barW = Math.min(w * 0.45f, 420f * uiScale);
-        float barH = 5f * uiScale;
+        float barH = 10f * uiScale;
         float barX = cx - barW / 2f;
-        float barY = h * 0.295f;
-        float fillW = barW * progress;
+        float barY = h * 0.292f;
+        int segments = 24;
+        float segGap = 3.5f * uiScale;
+        float segW = (barW - (segments - 1) * segGap) / segments;
+        int filledSegs = Math.round(segments * progress);
 
         sr.begin(ShapeRenderer.ShapeType.Filled);
-        sr.setColor(0.10f, 0.18f, 0.25f, 0.9f * introAlpha);
-        sr.rect(barX, barY, barW, barH);
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, (0.22f + 0.12f * pulse) * introAlpha);
-        sr.rect(barX, barY - 3f * uiScale, fillW, barH + 6f * uiScale);
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, introAlpha);
-        sr.rect(barX, barY, fillW, barH);
-
-        if (fillW > 20f * uiScale) {
-            float shineX = barX + ((elapsed * 220f * uiScale) % (fillW + 40f * uiScale)) - 20f * uiScale;
-            float clampedX = Math.max(barX, shineX);
-            float shineW = Math.min(24f * uiScale, (barX + fillW) - clampedX);
-            if (shineW > 0f) {
-                sr.setColor(1f, 1f, 1f, 0.65f * introAlpha);
-                sr.rect(clampedX, barY, shineW, barH);
+        for (int i = 0; i < segments; i++) {
+            float sx = barX + i * (segW + segGap);
+            if (i < filledSegs) {
+                Color segColor = ready ? EMERALD_OK : (i == filledSegs - 1 ? AMBER_WARN : CYAN_BRIGHT);
+                sr.setColor(segColor.r, segColor.g, segColor.b, introAlpha);
+            } else {
+                sr.setColor(0.08f, 0.16f, 0.22f, 0.85f * introAlpha);
             }
+            sr.rect(sx, barY, segW, barH);
         }
 
-        // Dynamic spacing for the 3 status dots & labels so they NEVER overlap
-        float dotsY = h * 0.235f;
-        float dotRadius = 3.2f * uiScale;
+        // Dynamic spacing for the 3 status dots & labels
+        float dotsY = h * 0.232f;
+        float dotRadius = 3.4f * uiScale;
         float dotTextGap = 8f * uiScale;
         float itemGap = 28f * uiScale;
         float[] labelWidths = new float[STATUS_LABELS.length];
@@ -413,19 +437,21 @@ public class SplashScreen implements Screen {
         for (int i = 0; i < STATUS_LABELS.length; i++) {
             dotX[i] = cursorX + dotRadius;
             float dotPulse = 0.5f + 0.5f * MathUtils.sin(elapsed * 4.5f - i * 1.1f);
-            sr.setColor(GREEN_OK.r, GREEN_OK.g, GREEN_OK.b, (0.25f * dotPulse) * introAlpha);
-            sr.circle(dotX[i], dotsY, (5.5f + dotPulse * 2f) * uiScale, 16);
-            sr.setColor(GREEN_OK.r, GREEN_OK.g, GREEN_OK.b, (0.65f + 0.35f * dotPulse) * introAlpha);
+            Color dotColor = (i == 2 && !ready) ? AMBER_WARN : EMERALD_OK;
+            sr.setColor(dotColor.r, dotColor.g, dotColor.b, (0.28f * dotPulse) * introAlpha);
+            sr.circle(dotX[i], dotsY, (5.8f + dotPulse * 2f) * uiScale, 16);
+            sr.setColor(dotColor.r, dotColor.g, dotColor.b, (0.68f + 0.32f * dotPulse) * introAlpha);
             sr.circle(dotX[i], dotsY, dotRadius, 16);
             cursorX += (dotRadius * 2f) + dotTextGap + labelWidths[i] + itemGap;
         }
         sr.end();
 
-        // 7. "ENTER COMMAND CENTER" Button
-        float btnW = 264f * uiScale;
-        float btnH = 52f * uiScale;
+        // 7. Chamfered "ENTER COMMAND CENTER" Button
+        float btnW = 274f * uiScale;
+        float btnH = 54f * uiScale;
         float btnX = cx - btnW / 2f;
-        float btnY = h * 0.13f;
+        float btnY = h * 0.128f;
+        float btnCut = 12f * uiScale;
         enterBtnBounds.set(btnX, btnY, btnW, btnH);
 
         mousePos.set(Gdx.input.getX(), Gdx.input.getY());
@@ -433,26 +459,28 @@ public class SplashScreen implements Screen {
         boolean hovered = enterBtnBounds.contains(mousePos.x, mousePos.y);
 
         sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(hovered ? new Color(0.10f, 0.38f, 0.50f, 0.92f * introAlpha)
+                            : new Color(0.03f, 0.12f, 0.18f, 0.82f * introAlpha));
+        sr.rect(btnX, btnY, btnW - btnCut, btnH);
+        sr.rect(btnX + btnW - btnCut, btnY, btnCut, btnH - btnCut);
+        sr.triangle(btnX + btnW - btnCut, btnY + btnH - btnCut,
+                    btnX + btnW - btnCut, btnY + btnH,
+                    btnX + btnW, btnY + btnH - btnCut);
         if (hovered || ready) {
-            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, (hovered ? 0.22f : 0.10f * pulse) * introAlpha);
-            sr.rect(btnX - 4f * uiScale, btnY - 4f * uiScale, btnW + 8f * uiScale, btnH + 8f * uiScale);
+            sr.setColor(ready ? EMERALD_OK : CYAN_BRIGHT);
+            sr.rect(btnX, btnY, 4.5f * uiScale, btnH);
         }
-        sr.setColor(hovered ? new Color(0.10f, 0.34f, 0.48f, 0.90f * introAlpha)
-                            : new Color(0.03f, 0.11f, 0.17f, 0.78f * introAlpha));
-        sr.rect(btnX, btnY, btnW, btnH);
         sr.end();
 
         sr.begin(ShapeRenderer.ShapeType.Line);
-        sr.setColor(hovered || ready ? CYAN_BRIGHT.r : CYAN_SOFT.r,
-                hovered || ready ? CYAN_BRIGHT.g : CYAN_SOFT.g,
-                hovered || ready ? CYAN_BRIGHT.b : CYAN_SOFT.b,
-                (hovered ? 1f : (ready ? 0.75f + 0.25f * pulse : 0.6f)) * introAlpha);
-        sr.rect(btnX, btnY, btnW, btnH);
+        Color btnBorder = hovered ? WHITE_PURE : (ready ? EMERALD_OK : CYAN_BRIGHT);
+        sr.setColor(btnBorder.r, btnBorder.g, btnBorder.b, (hovered ? 1f : 0.72f + 0.28f * pulse) * introAlpha);
+        drawChamferRect(btnX, btnY, btnW, btnH, btnCut);
         sr.end();
 
         Gdx.gl.glDisable(GL20.GL_BLEND);
 
-        // 8. Draw Code Streams, Telemetry, Top Logo Image & Text Overlays
+        // 8. Draw Code Streams, Telemetry, Top Logo & Text
         batch.begin();
 
         fontCode.setColor(CYAN_GLOW.r, CYAN_GLOW.g, CYAN_GLOW.b, 0.20f * introAlpha);
@@ -462,16 +490,21 @@ public class SplashScreen implements Screen {
 
         // Bottom-left boot telemetry box
         float tx = telX + 10f * uiScale;
-        fontCode.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.85f * introAlpha);
+        fontCode.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.88f * introAlpha);
         fontCode.draw(batch, "// BOOT TELEMETRY", tx, telY + telH - 10f * uiScale);
-        fontCode.setColor(ready ? GREEN_OK : CYAN_BRIGHT);
-        fontCode.draw(batch, ready ? "IDS: ONLINE   TLS: OK" : "IDS: SYNCING  TLS: INIT", tx, telY + telH - 28f * uiScale);
-        fontCode.setColor(TEXT_MICRO.r, TEXT_MICRO.g, TEXT_MICRO.b, 0.85f * introAlpha);
-        fontCode.draw(batch, "FIREWALL: LAYER 7", tx, telY + telH - 44f * uiScale);
-        fontCode.draw(batch, "PORT 443: " + (ready ? "SECURE" : "HANDSHAKE"), tx, telY + telH - 60f * uiScale);
+        fontCode.setColor(ready ? EMERALD_OK : AMBER_WARN);
+        fontCode.draw(batch, ready ? "IDS: ONLINE   TLS: OK" : "IDS: SYNCING  TLS: INIT", tx, telY + telH - 29f * uiScale);
+        fontCode.setColor(TEXT_MICRO.r, TEXT_MICRO.g, TEXT_MICRO.b, 0.88f * introAlpha);
+        fontCode.draw(batch, "FIREWALL: LAYER 7", tx, telY + telH - 46f * uiScale);
+        fontCode.setColor(RED_ALERT.r, RED_ALERT.g, RED_ALERT.b, 0.90f * introAlpha);
+        fontCode.draw(batch, "BREACHES: 0  //  SAFE", tx, telY + telH - 63f * uiScale);
+
+        // Equalizer label
+        fontMicro.setColor(TEXT_MICRO.r, TEXT_MICRO.g, TEXT_MICRO.b, 0.85f * introAlpha);
+        fontMicro.draw(batch, "PACKET FLOW", eqX + 10f * uiScale, eqY + eqH - 6f * uiScale);
 
         if (logoTexture != null) {
-            float mainSize = (175f + pulse * 4f) * uiScale;
+            float mainSize = (240f + pulse * 5f) * uiScale;
             batch.setColor(1f, 1f, 1f, introAlpha);
             batch.draw(logoTexture, cx - mainSize / 2f, topLogoY - mainSize / 2f, mainSize, mainSize);
             batch.setColor(Color.WHITE);
@@ -492,30 +525,40 @@ public class SplashScreen implements Screen {
         drawCentered(fontSub, "D Y N A M I C   N E T W O R K   D E F E N S E", cx, h * 0.45f);
         drawCentered(fontTag, "Adaptive algorithms. Unbreakable defense.", cx, h * 0.39f);
 
+        fontSmall.setColor(ready ? EMERALD_OK : CYAN_BRIGHT);
         fontSmall.draw(batch, ready ? "INITIALIZATION COMPLETE" : "INITIALIZING DEFENSE PROTOCOL",
-                barX, barY + 20f * uiScale);
-        drawRightAligned(fontSmall, percent + "%", barX + barW, barY + 20f * uiScale);
+                barX, barY + 26f * uiScale);
+        drawRightAligned(fontSmall, percent + "%", barX + barW, barY + 26f * uiScale);
         String statusText = progress < 0.35f ? "LOADING GRAPH MATRIX..." :
                 (progress < 0.70f ? "CALIBRATING A* HEURISTICS..." : "A* PATHFINDER ONLINE  //  GRAPH MATRIX LOADED");
-        fontMicro.draw(batch, statusText, barX, barY - 10f * uiScale);
+        fontMicro.setColor(TEXT_MICRO.r, TEXT_MICRO.g, TEXT_MICRO.b, introAlpha);
+        fontMicro.draw(batch, statusText, barX, barY - 8f * uiScale);
 
         for (int i = 0; i < STATUS_LABELS.length; i++) {
             fontMicro.draw(batch, STATUS_LABELS[i], dotX[i] + dotRadius + dotTextGap, dotsY + 4.5f * uiScale);
         }
 
-        drawCentered(fontBtn, "ENTER COMMAND CENTER", cx, btnY + 34f * uiScale);
+        drawCentered(fontBtn, "ENTER COMMAND CENTER", cx, btnY + 35f * uiScale);
         String subBtn = ready ? (pulse > 0.4f ? "CLICK OR PRESS ENTER" : "SYSTEM READY") : "STANDBY...";
+        fontMicro.setColor(ready ? EMERALD_OK : AMBER_WARN);
         drawCentered(fontMicro, subBtn, cx, btnY + 15f * uiScale);
 
         batch.end();
 
-        // Transition to MenuScreen on button click, Enter, or Space
         if ((Gdx.input.justTouched() && hovered)
                 || Gdx.input.isKeyJustPressed(Input.Keys.ENTER)
                 || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
             game.setScreen(new MenuScreen(game));
             dispose();
         }
+    }
+
+    private void drawChamferRect(float x, float y, float w, float h, float cut) {
+        sr.line(x, y, x + w, y);
+        sr.line(x + w, y, x + w, y + h - cut);
+        sr.line(x + w, y + h - cut, x + w - cut, y + h);
+        sr.line(x + w - cut, y + h, x, y + h);
+        sr.line(x, y + h, x, y);
     }
 
     private void setFontAlpha(float alpha) {
@@ -541,13 +584,12 @@ public class SplashScreen implements Screen {
         sr.setColor(0.22f, 0.72f, 0.90f, 0.16f * alpha);
         sr.circle(cx, cy, radius * 0.78f, 64);
 
-        // Tactical radar degree ticks
         for (int i = 0; i < 24; i++) {
             float deg = i * 15f + (elapsed * 6f);
             float rad = MathUtils.degreesToRadians * deg;
             float rIn = radius * (i % 3 == 0 ? 0.94f : 0.97f);
             float rOut = radius * 1.02f;
-            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, (i % 3 == 0 ? 0.45f : 0.22f) * alpha);
+            sr.setColor(i % 6 == 0 ? AMBER_WARN : CYAN_BRIGHT);
             sr.line(cx + MathUtils.cos(rad) * rIn, cy + MathUtils.sin(rad) * rIn,
                     cx + MathUtils.cos(rad) * rOut, cy + MathUtils.sin(rad) * rOut);
         }
@@ -557,7 +599,7 @@ public class SplashScreen implements Screen {
         sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.48f * alpha);
         sr.arc(cx, cy, radius * 1.10f, rotA, 50f, 20);
         sr.arc(cx, cy, radius * 1.10f, rotA + 180f, 50f, 20);
-        sr.setColor(PURPLE_ACC.r, PURPLE_ACC.g, PURPLE_ACC.b, 0.42f * alpha);
+        sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.40f * alpha);
         sr.arc(cx, cy, radius * 0.66f, rotB, 70f, 20);
         sr.end();
 
@@ -568,8 +610,10 @@ public class SplashScreen implements Screen {
         sr.begin(ShapeRenderer.ShapeType.Filled);
         sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, alpha);
         sr.circle(cx + MathUtils.cos(a1) * radius, cy + MathUtils.sin(a1) * radius, 3.4f * uiScale, 16);
-        sr.circle(cx + MathUtils.cos(a2) * radius, cy + MathUtils.sin(a2) * radius, 2.6f * uiScale, 16);
-        sr.circle(cx + MathUtils.cos(a3) * radius, cy + MathUtils.sin(a3) * radius, 3.0f * uiScale, 16);
+        sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, alpha);
+        sr.circle(cx + MathUtils.cos(a2) * radius, cy + MathUtils.sin(a2) * radius, 2.8f * uiScale, 16);
+        sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, alpha);
+        sr.circle(cx + MathUtils.cos(a3) * radius, cy + MathUtils.sin(a3) * radius, 2.8f * uiScale, 16);
         sr.end();
     }
 
