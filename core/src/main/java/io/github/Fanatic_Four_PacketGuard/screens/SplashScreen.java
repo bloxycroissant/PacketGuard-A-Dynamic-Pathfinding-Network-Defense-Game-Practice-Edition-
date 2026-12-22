@@ -32,8 +32,12 @@ public class SplashScreen implements Screen {
     private GlyphLayout layout;
 
     private Texture logoTexture;
-    private static final String LOGO_PATH = "PacketGuardAssets/Logo & Assets/PacketGuard Logo.png";
-    private static final String FONT_PATH = "fonts/main.ttf";
+    private static final String LOGO_PATH       = "PacketGuardAssets/Logo & Assets/PacketGuard Logo.png";
+    private static final String FONT_TITLE_PATH = "PacketGuardAssets/PacketGuard Fonts/AGENCYB.TTF";
+    private static final String FONT_UI_PATH    = "PacketGuardAssets/PacketGuard Fonts/BAHNSCHRIFT.TTF";
+
+    private boolean hasTitleTtf = false;
+    private boolean hasUiTtf    = false;
 
     private float elapsed = 0f;
     private static final float LOAD_DURATION = 3.2f;
@@ -55,16 +59,16 @@ public class SplashScreen implements Screen {
     };
 
     // Color Palette
-    private static final Color BG_DARK = new Color(0.015f, 0.035f, 0.055f, 1f);
+    private static final Color BG_DARK     = new Color(0.015f, 0.035f, 0.055f, 1f);
     private static final Color CYAN_BRIGHT = new Color(0.32f, 0.85f, 1f, 1f);
-    private static final Color CYAN_SOFT = new Color(0.18f, 0.62f, 0.78f, 0.55f);
+    private static final Color CYAN_SOFT   = new Color(0.18f, 0.62f, 0.78f, 0.55f);
     private static final Color GRID_SUBTLE = new Color(0.12f, 0.35f, 0.45f, 0.14f);
-    private static final Color GRID_MAJOR = new Color(0.18f, 0.65f, 0.85f, 0.25f);
-    private static final Color WHITE_PURE = new Color(0.95f, 0.98f, 1f, 1f);
-    private static final Color TEXT_SUB = new Color(0.75f, 0.85f, 0.92f, 1f);
-    private static final Color TEXT_TAG = new Color(0.68f, 0.80f, 0.88f, 1f);
-    private static final Color TEXT_MICRO = new Color(0.54f, 0.68f, 0.76f, 1f);
-    private static final Color GREEN_OK = new Color(0.25f, 0.92f, 0.55f, 1f);
+    private static final Color GRID_MAJOR  = new Color(0.18f, 0.65f, 0.85f, 0.25f);
+    private static final Color WHITE_PURE  = new Color(0.95f, 0.98f, 1f, 1f);
+    private static final Color TEXT_SUB    = new Color(0.75f, 0.85f, 0.92f, 1f);
+    private static final Color TEXT_TAG    = new Color(0.68f, 0.80f, 0.88f, 1f);
+    private static final Color TEXT_MICRO  = new Color(0.54f, 0.68f, 0.76f, 1f);
+    private static final Color GREEN_OK    = new Color(0.25f, 0.92f, 0.55f, 1f);
 
     public SplashScreen(Game game) {
         this.game = game;
@@ -80,24 +84,33 @@ public class SplashScreen implements Screen {
         sr = new ShapeRenderer();
         layout = new GlyphLayout();
 
-        if (Gdx.files.internal(FONT_PATH).exists()) {
-            FreeTypeFontGenerator gen = new FreeTypeFontGenerator(Gdx.files.internal(FONT_PATH));
-            fontPacket = makeTtf(gen, 54, WHITE_PURE);
-            fontGuard  = makeTtf(gen, 54, CYAN_BRIGHT);
-            fontSub    = makeTtf(gen, 18, TEXT_SUB);
-            fontTag    = makeTtf(gen, 19, TEXT_TAG);
-            fontSmall  = makeTtf(gen, 15, CYAN_BRIGHT);
-            fontBtn    = makeTtf(gen, 17, WHITE_PURE);
-            fontMicro  = makeTtf(gen, 13, TEXT_MICRO);
-            gen.dispose();
+        hasTitleTtf = Gdx.files.internal(FONT_TITLE_PATH).exists();
+        hasUiTtf    = Gdx.files.internal(FONT_UI_PATH).exists();
+
+        if (hasTitleTtf) {
+            FreeTypeFontGenerator titleGen = new FreeTypeFontGenerator(Gdx.files.internal(FONT_TITLE_PATH));
+            fontPacket = makeTtf(titleGen, 68, WHITE_PURE);
+            fontGuard  = makeTtf(titleGen, 68, CYAN_BRIGHT);
+            fontBtn    = makeTtf(titleGen, 22, WHITE_PURE);
+            titleGen.dispose();
         } else {
             fontPacket = createFont(WHITE_PURE, true);
             fontGuard  = createFont(CYAN_BRIGHT, true);
-            fontSub    = createFont(TEXT_SUB, true);
-            fontTag    = createFont(TEXT_TAG, true);
-            fontSmall  = createFont(CYAN_BRIGHT, true);
             fontBtn    = createFont(WHITE_PURE, true);
-            fontMicro  = createFont(TEXT_MICRO, true);
+        }
+
+        if (hasUiTtf) {
+            FreeTypeFontGenerator uiGen = new FreeTypeFontGenerator(Gdx.files.internal(FONT_UI_PATH));
+            fontSub   = makeTtf(uiGen, 18, TEXT_SUB);
+            fontTag   = makeTtf(uiGen, 19, TEXT_TAG);
+            fontSmall = makeTtf(uiGen, 15, CYAN_BRIGHT);
+            fontMicro = makeTtf(uiGen, 13, TEXT_MICRO);
+            uiGen.dispose();
+        } else {
+            fontSub   = createFont(TEXT_SUB, true);
+            fontTag   = createFont(TEXT_TAG, true);
+            fontSmall = createFont(CYAN_BRIGHT, true);
+            fontMicro = createFont(TEXT_MICRO, true);
         }
 
         if (Gdx.files.internal(LOGO_PATH).exists()) {
@@ -152,23 +165,26 @@ public class SplashScreen implements Screen {
 
         // Dynamic UI scale based on current window size
         float uiScale = MathUtils.clamp(Math.min(w / 1280f, h / 720f), 0.55f, 1.35f);
-        boolean hasTtf = Gdx.files.internal(FONT_PATH).exists();
 
-        if (hasTtf) {
+        if (hasTitleTtf) {
             fontPacket.getData().setScale(uiScale);
             fontGuard.getData().setScale(uiScale);
-            fontSub.getData().setScale(uiScale);
-            fontTag.getData().setScale(uiScale);
-            fontSmall.getData().setScale(uiScale);
             fontBtn.getData().setScale(uiScale);
-            fontMicro.getData().setScale(uiScale);
         } else {
             fontPacket.getData().setScale(3.2f * uiScale);
             fontGuard.getData().setScale(3.2f * uiScale);
+            fontBtn.getData().setScale(1.0f * uiScale);
+        }
+
+        if (hasUiTtf) {
+            fontSub.getData().setScale(uiScale);
+            fontTag.getData().setScale(uiScale);
+            fontSmall.getData().setScale(uiScale);
+            fontMicro.getData().setScale(uiScale);
+        } else {
             fontSub.getData().setScale(1.05f * uiScale);
             fontTag.getData().setScale(1.1f * uiScale);
             fontSmall.getData().setScale(0.85f * uiScale);
-            fontBtn.getData().setScale(1.0f * uiScale);
             fontMicro.getData().setScale(0.75f * uiScale);
         }
 
