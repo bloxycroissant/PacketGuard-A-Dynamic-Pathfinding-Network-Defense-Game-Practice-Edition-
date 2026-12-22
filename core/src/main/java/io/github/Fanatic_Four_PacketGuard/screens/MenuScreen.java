@@ -32,7 +32,9 @@ public class MenuScreen implements Screen {
     private GlyphLayout layout;
 
     private Texture logoTexture;
+    private Texture ffLogoTexture;
     private static final String LOGO_PATH       = "PacketGuardAssets/Logo & Assets/PacketGuard Logo.png";
+    private static final String FF_LOGO_PATH    = "PacketGuardAssets/Logo & Assets/Fanatic Four Logo.jpg";
     private static final String FONT_TITLE_PATH = "PacketGuardAssets/PacketGuard Fonts/AGENCYB.TTF";
     private static final String FONT_UI_PATH    = "PacketGuardAssets/PacketGuard Fonts/BAHNSCHRIFT.TTF";
 
@@ -42,7 +44,6 @@ public class MenuScreen implements Screen {
     private float elapsed = 0f;
     private int selectedIndex = 0;
     private float highlightY = 0f;
-    private boolean highlightInit = false;
     private final Vector2 mousePos = new Vector2();
 
     private static final String[] MENU_ITEMS = {
@@ -166,6 +167,11 @@ public class MenuScreen implements Screen {
         if (Gdx.files.internal(LOGO_PATH).exists()) {
             logoTexture = new Texture(Gdx.files.internal(LOGO_PATH), true);
             logoTexture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
+        }
+
+        if (Gdx.files.internal(FF_LOGO_PATH).exists()) {
+            ffLogoTexture = new Texture(Gdx.files.internal(FF_LOGO_PATH), true);
+            ffLogoTexture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
         }
 
         for (int i = 0; i < PARTICLE_COUNT; i++) {
@@ -405,30 +411,13 @@ public class MenuScreen implements Screen {
             sr.end();
         }
 
-        // 5. Top Center Trapezoid Header
-        float trapWTop = 300f * uiScale;
-        float trapWBot = 240f * uiScale;
-        float trapH    = 46f * uiScale;
-        sr.begin(ShapeRenderer.ShapeType.Filled);
-        sr.setColor(0.04f, 0.09f, 0.14f, 0.90f * introAlpha);
-        sr.triangle(cx - trapWTop / 2f, h, cx + trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH);
-        sr.triangle(cx - trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH, cx - trapWBot / 2f, h - trapH);
-        sr.end();
-
-        sr.begin(ShapeRenderer.ShapeType.Line);
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.65f * introAlpha);
-        sr.line(cx - trapWBot / 2f, h - trapH, cx + trapWBot / 2f, h - trapH);
-        sr.line(cx - trapWTop / 2f, h, cx - trapWBot / 2f, h - trapH);
-        sr.line(cx + trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH);
-        sr.end();
-
-        // 6. Hero Logo Glow, Radar Sweep & Degree Ticks (MATCHED TO BIGGER SPLASHSCREEN: 150f radius)
-        float logoY = h * 0.76f + MathUtils.sin(elapsed * 1.9f) * 3.5f * uiScale;
-        float orbitR = 150f * uiScale;
+        // 5. Hero Logo Glow, Radar Sweep & Open Curved Arcs
+        float logoY = h * 0.725f + MathUtils.sin(elapsed * 1.9f) * 3.0f * uiScale;
+        float orbitR = 128f * uiScale;
         sr.begin(ShapeRenderer.ShapeType.Filled);
         for (int i = 4; i >= 1; i--) {
-            float glowR = orbitR * (0.75f + i * 0.28f);
-            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, (0.020f + 0.01f * pulse) * introAlpha);
+            float glowR = orbitR * (0.75f + i * 0.25f);
+            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, (0.018f + 0.01f * pulse) * introAlpha);
             sr.circle(cx, logoY, glowR, 40);
         }
         float sweepAngle = (-elapsed * 72f) % 360f;
@@ -453,10 +442,27 @@ public class MenuScreen implements Screen {
         float rotA = (elapsed * 38f) % 360f;
         float rotB = (-elapsed * 28f) % 360f;
         sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.55f * introAlpha);
-        sr.arc(cx, logoY, orbitR * 1.08f, rotA, 55f, 20);
-        sr.arc(cx, logoY, orbitR * 1.08f, rotA + 180f, 55f, 20);
+        drawOpenArc(cx, logoY, orbitR * 1.07f, rotA, 55f, 20);
+        drawOpenArc(cx, logoY, orbitR * 1.07f, rotA + 180f, 55f, 20);
         sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.42f * introAlpha);
-        sr.arc(cx, logoY, orbitR * 0.84f, rotB, 65f, 20);
+        drawOpenArc(cx, logoY, orbitR * 0.84f, rotB, 65f, 20);
+        sr.end();
+
+        // 6. Top Center Trapezoid Header (drawn AFTER radar ring so it stays crisp and on top)
+        float trapWTop = 340f * uiScale;
+        float trapWBot = 280f * uiScale;
+        float trapH    = 50f * uiScale;
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(0.03f, 0.08f, 0.13f, 0.96f * introAlpha);
+        sr.triangle(cx - trapWTop / 2f, h, cx + trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH);
+        sr.triangle(cx - trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH, cx - trapWBot / 2f, h - trapH);
+        sr.end();
+
+        sr.begin(ShapeRenderer.ShapeType.Line);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.75f * introAlpha);
+        sr.line(cx - trapWBot / 2f, h - trapH, cx + trapWBot / 2f, h - trapH);
+        sr.line(cx - trapWTop / 2f, h, cx - trapWBot / 2f, h - trapH);
+        sr.line(cx + trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH);
         sr.end();
 
         // 7. Top-Right Chamfered Utility Chips
@@ -491,7 +497,7 @@ public class MenuScreen implements Screen {
         float menuW = Math.min(w * 0.44f, 510f * uiScale);
         float rowH  = 46f * uiScale;
         float menuX = cx - menuW / 2f;
-        float menuTopY = h * 0.345f;
+        float menuTopY = h * 0.385f;
 
         for (int i = 0; i < MENU_ITEMS.length; i++) {
             float ry = menuTopY - (i + 1) * rowH;
@@ -501,19 +507,13 @@ public class MenuScreen implements Screen {
             }
         }
 
-        float targetY = menuTopY - (selectedIndex + 1) * rowH;
-        if (!highlightInit) {
-            highlightY = targetY;
-            highlightInit = true;
-        } else {
-            highlightY = MathUtils.lerp(highlightY, targetY, Math.min(1f, delta * 14f));
-        }
+        highlightY = menuTopY - (selectedIndex + 1) * rowH;
 
         sr.begin(ShapeRenderer.ShapeType.Filled);
         sr.setColor(PANEL_DARK.r, PANEL_DARK.g, PANEL_DARK.b, 0.88f * introAlpha);
         sr.rect(menuX, menuTopY - MENU_ITEMS.length * rowH, menuW, MENU_ITEMS.length * rowH);
 
-        sr.setColor(0.11f, 0.44f, 0.58f, (0.85f + 0.12f * pulse) * introAlpha);
+        sr.setColor(0.11f, 0.44f, 0.58f, (0.88f + 0.10f * pulse) * introAlpha);
         sr.rect(menuX, highlightY, menuW, rowH);
         sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, introAlpha);
         sr.rect(menuX, highlightY, 4.5f * uiScale, rowH);
@@ -527,7 +527,7 @@ public class MenuScreen implements Screen {
             sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.18f * introAlpha);
             sr.line(menuX, ly, menuX + menuW, ly);
         }
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.90f * introAlpha);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.95f * introAlpha);
         sr.rect(menuX, highlightY, menuW, rowH);
         sr.end();
 
@@ -551,7 +551,7 @@ public class MenuScreen implements Screen {
 
         Gdx.gl.glDisable(GL20.GL_BLEND);
 
-        // 9. Draw Logo, Code Streams, Telemetry & Crisp Text
+        // 9. Draw Logos, Code Streams, Telemetry & Crisp Text
         batch.begin();
 
         fontCode.setColor(CYAN_GLOW.r, CYAN_GLOW.g, CYAN_GLOW.b, 0.22f * introAlpha);
@@ -573,22 +573,41 @@ public class MenuScreen implements Screen {
         fontMicro.setColor(TEXT_MUTED.r, TEXT_MUTED.g, TEXT_MUTED.b, 0.85f * introAlpha);
         fontMicro.draw(batch, "TRAFFIC SPECTRUM", eqX + 10f * uiScale, eqY + eqH - 6f * uiScale);
 
-        drawCentered(fontBadge, "FANATIC FOUR", cx, h - 11f * uiScale);
-        drawCentered(fontMicro, "GAMES", cx, h - 30f * uiScale);
+        // Top Header: Fanatic Four Logo + Name
+        if (ffLogoTexture != null) {
+            float ffSize = 34f * uiScale;
+            layout.setText(fontBadge, "FANATIC FOUR");
+            float groupW = ffSize + 10f * uiScale + layout.width;
+            float startX = cx - groupW / 2f;
+            float ffY = h - trapH / 2f - ffSize / 2f;
 
-        // MATCHED TO BIGGER SPLASHSCREEN LOGO (240f)
+            batch.setColor(1f, 1f, 1f, introAlpha);
+            batch.draw(ffLogoTexture, startX, ffY, ffSize, ffSize);
+            batch.setColor(Color.WHITE);
+
+            float textX = startX + ffSize + 10f * uiScale;
+            fontBadge.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, introAlpha);
+            fontBadge.draw(batch, "FANATIC FOUR", textX, h - 10f * uiScale);
+            fontMicro.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, introAlpha);
+            fontMicro.draw(batch, "GAMES", textX + (layout.width / 2f) - 18f * uiScale, h - 31f * uiScale);
+        } else {
+            drawCentered(fontBadge, "FANATIC FOUR", cx, h - 12f * uiScale);
+            drawCentered(fontMicro, "GAMES", cx, h - 32f * uiScale);
+        }
+
+        // Big Hero Logo (218f, framed cleanly inside 128f radar ring)
         if (logoTexture != null) {
-            float logoSize = (240f + pulse * 5f) * uiScale;
+            float logoSize = (218f + pulse * 4f) * uiScale;
             batch.setColor(1f, 1f, 1f, introAlpha);
             batch.draw(logoTexture, cx - logoSize / 2f, logoY - logoSize / 2f, logoSize, logoSize);
             batch.setColor(Color.WHITE);
         }
 
         fontTitle.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, introAlpha);
-        drawCentered(fontTitle, "PACKETGUARD", cx, h * 0.56f);
+        drawCentered(fontTitle, "PACKETGUARD", cx, h * 0.560f);
 
         fontSub.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.90f * introAlpha);
-        drawCentered(fontSub, "A  DYNAMIC  PATHFINDING  NETWORK  DEFENSE  GAME", cx, h * 0.455f);
+        drawCentered(fontSub, "A  DYNAMIC  PATHFINDING  NETWORK  DEFENSE  GAME", cx, h * 0.435f);
 
         fontMicro.setColor(TEXT_MUTED.r, TEXT_MUTED.g, TEXT_MUTED.b, introAlpha);
         drawCentered(fontMicro, "SELECT PROTOCOL", cx, menuTopY + 18f * uiScale);
@@ -605,7 +624,7 @@ public class MenuScreen implements Screen {
             drawCentered(fontMenu, MENU_ITEMS[i], cx, textY);
 
             float chevronOffset = active ? MathUtils.sin(elapsed * 6f) * 3f * uiScale : 0f;
-            fontMenu.setColor(active ? CYAN_BRIGHT : TEXT_DIM);
+            fontMenu.setColor(active ? WHITE_PURE : TEXT_DIM);
             fontMenu.draw(batch, ">", menuX + menuW - 26f * uiScale + chevronOffset, textY);
         }
 
@@ -615,7 +634,6 @@ public class MenuScreen implements Screen {
             drawCentered(fontSmall, TOP_CHIPS[i], b.x + b.width / 2f, b.y + b.height * 0.69f);
         }
 
-        // Crisp, accented bottom-left key hints (fixes image_4fa487.png)
         float hx = 22f * uiScale;
         float hy = 21f * uiScale;
         hx = drawHint(hx, hy, "[ENTER]", AMBER_WARN, " SELECT", TEXT_MUTED, 22f * uiScale);
@@ -658,6 +676,16 @@ public class MenuScreen implements Screen {
         //     case 3: game.setScreen(new TutorialScreen(game)); break;
         //     case 4: game.setScreen(new OptionsScreen(game)); break;
         // }
+    }
+
+    private void drawOpenArc(float cx, float cy, float radius, float startDeg, float degrees, int segments) {
+        float step = degrees / segments;
+        for (int i = 0; i < segments; i++) {
+            float a1 = MathUtils.degreesToRadians * (startDeg + i * step);
+            float a2 = MathUtils.degreesToRadians * (startDeg + (i + 1) * step);
+            sr.line(cx + MathUtils.cos(a1) * radius, cy + MathUtils.sin(a1) * radius,
+                    cx + MathUtils.cos(a2) * radius, cy + MathUtils.sin(a2) * radius);
+        }
     }
 
     private void drawChamferRect(float x, float y, float w, float h, float cut) {
@@ -722,6 +750,9 @@ public class MenuScreen implements Screen {
         fontCode.dispose();
         if (logoTexture != null) {
             logoTexture.dispose();
+        }
+        if (ffLogoTexture != null) {
+            ffLogoTexture.dispose();
         }
     }
 }
