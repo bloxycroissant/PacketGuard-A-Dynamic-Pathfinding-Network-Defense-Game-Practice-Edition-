@@ -28,11 +28,13 @@ public class SplashScreen implements Screen {
     private Viewport viewport;
     private SpriteBatch batch;
     private ShapeRenderer sr;
-    private BitmapFont fontPacket, fontGuard, fontSub, fontTag, fontSmall, fontBtn, fontMicro, fontCode;
+    private BitmapFont fontPacket, fontGuard, fontSub, fontTag, fontSmall, fontBtn, fontMicro, fontCode, fontBadge;
     private GlyphLayout layout;
 
     private Texture logoTexture;
+    private Texture ffLogoTexture;
     private static final String LOGO_PATH       = "PacketGuardAssets/Logo & Assets/PacketGuard Logo.png";
+    private static final String FF_LOGO_PATH    = "PacketGuardAssets/Logo & Assets/Fanatic Four Logo.jpg";
     private static final String FONT_TITLE_PATH = "PacketGuardAssets/PacketGuard Fonts/AGENCYB.TTF";
     private static final String FONT_UI_PATH    = "PacketGuardAssets/PacketGuard Fonts/BAHNSCHRIFT.TTF";
 
@@ -116,11 +118,13 @@ public class SplashScreen implements Screen {
             fontPacket = makeTtf(titleGen, 68, WHITE_PURE);
             fontGuard  = makeTtf(titleGen, 68, CYAN_BRIGHT);
             fontBtn    = makeTtf(titleGen, 22, WHITE_PURE);
+            fontBadge  = makeTtf(titleGen, 20, WHITE_PURE);
             titleGen.dispose();
         } else {
             fontPacket = createFont(WHITE_PURE, true);
             fontGuard  = createFont(CYAN_BRIGHT, true);
             fontBtn    = createFont(WHITE_PURE, true);
+            fontBadge  = createFont(WHITE_PURE, true);
         }
 
         if (hasUiTtf) {
@@ -142,6 +146,11 @@ public class SplashScreen implements Screen {
         if (Gdx.files.internal(LOGO_PATH).exists()) {
             logoTexture = new Texture(Gdx.files.internal(LOGO_PATH), true);
             logoTexture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
+        }
+
+        if (Gdx.files.internal(FF_LOGO_PATH).exists()) {
+            ffLogoTexture = new Texture(Gdx.files.internal(FF_LOGO_PATH), true);
+            ffLogoTexture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
         }
 
         for (int i = 0; i < PARTICLE_COUNT; i++) {
@@ -201,10 +210,12 @@ public class SplashScreen implements Screen {
             fontPacket.getData().setScale(uiScale);
             fontGuard.getData().setScale(uiScale);
             fontBtn.getData().setScale(uiScale);
+            fontBadge.getData().setScale(uiScale);
         } else {
             fontPacket.getData().setScale(3.2f * uiScale);
             fontGuard.getData().setScale(3.2f * uiScale);
             fontBtn.getData().setScale(1.0f * uiScale);
+            fontBadge.getData().setScale(1.0f * uiScale);
         }
 
         if (hasUiTtf) {
@@ -372,16 +383,33 @@ public class SplashScreen implements Screen {
         sr.rect(0, scanY, w, 1.5f);
         sr.end();
 
-        // 4. Top Centered Orbital Radar Rings + Tactical Degree Ticks (BIGGER LOGO)
-        float topLogoY = h * 0.76f + MathUtils.sin(elapsed * 1.8f) * 3.5f * uiScale;
-        drawOrbitDecor(cx, topLogoY, 150f * uiScale, uiScale, introAlpha);
+        // 4. Orbital Radar Rings + Open Curved Arcs (matched to MenuScreen: 0.725f & 128f radius)
+        float topLogoY = h * 0.725f + MathUtils.sin(elapsed * 1.8f) * 3.0f * uiScale;
+        drawOrbitDecor(cx, topLogoY, 128f * uiScale, uiScale, introAlpha);
 
         if (logoTexture == null) {
-            drawGlowingShield(cx, topLogoY, 120f * uiScale, 145f * uiScale, pulse, introAlpha);
+            drawGlowingShield(cx, topLogoY, 108f * uiScale, 130f * uiScale, pulse, introAlpha);
         }
 
-        // 5. Title positioning with crisp vector shield + checkmark
-        float titleY = h * 0.525f;
+        // 5. Top Center Trapezoid Header (drawn AFTER radar ring so it stays crisp and on top)
+        float trapWTop = 340f * uiScale;
+        float trapWBot = 280f * uiScale;
+        float trapH    = 50f * uiScale;
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(0.03f, 0.08f, 0.13f, 0.96f * introAlpha);
+        sr.triangle(cx - trapWTop / 2f, h, cx + trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH);
+        sr.triangle(cx - trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH, cx - trapWBot / 2f, h - trapH);
+        sr.end();
+
+        sr.begin(ShapeRenderer.ShapeType.Line);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.75f * introAlpha);
+        sr.line(cx - trapWBot / 2f, h - trapH, cx + trapWBot / 2f, h - trapH);
+        sr.line(cx - trapWTop / 2f, h, cx - trapWBot / 2f, h - trapH);
+        sr.line(cx + trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH);
+        sr.end();
+
+        // 6. Title positioning with crisp vector shield + checkmark
+        float titleY = h * 0.505f;
         String packetTxt = "PACKET";
         String guardTxt  = "GUARD";
         layout.setText(fontPacket, packetTxt);
@@ -397,11 +425,11 @@ public class SplashScreen implements Screen {
         drawGlowingShield(headerStartX + inlineIconSize / 2f, titleY - 10f * uiScale,
                 56f * uiScale, 68f * uiScale, pulse, introAlpha);
 
-        // 6. Segmented Tactical Progress Bar (#3 Emerald/Teal + #1 Yellow Warning tip)
+        // 7. Segmented Tactical Progress Bar (#3 Emerald/Teal + #1 Yellow Warning tip)
         float barW = Math.min(w * 0.45f, 420f * uiScale);
         float barH = 10f * uiScale;
         float barX = cx - barW / 2f;
-        float barY = h * 0.292f;
+        float barY = h * 0.285f;
         int segments = 24;
         float segGap = 3.5f * uiScale;
         float segW = (barW - (segments - 1) * segGap) / segments;
@@ -420,7 +448,7 @@ public class SplashScreen implements Screen {
         }
 
         // Dynamic spacing for the 3 status dots & labels
-        float dotsY = h * 0.232f;
+        float dotsY = h * 0.225f;
         float dotRadius = 3.4f * uiScale;
         float dotTextGap = 8f * uiScale;
         float itemGap = 28f * uiScale;
@@ -446,11 +474,11 @@ public class SplashScreen implements Screen {
         }
         sr.end();
 
-        // 7. Chamfered "ENTER COMMAND CENTER" Button
+        // 8. Chamfered "ENTER COMMAND CENTER" Button
         float btnW = 274f * uiScale;
         float btnH = 54f * uiScale;
         float btnX = cx - btnW / 2f;
-        float btnY = h * 0.128f;
+        float btnY = h * 0.125f;
         float btnCut = 12f * uiScale;
         enterBtnBounds.set(btnX, btnY, btnW, btnH);
 
@@ -480,7 +508,7 @@ public class SplashScreen implements Screen {
 
         Gdx.gl.glDisable(GL20.GL_BLEND);
 
-        // 8. Draw Code Streams, Telemetry, Top Logo & Text
+        // 9. Draw Code Streams, Telemetry, Logos & Text
         batch.begin();
 
         fontCode.setColor(CYAN_GLOW.r, CYAN_GLOW.g, CYAN_GLOW.b, 0.20f * introAlpha);
@@ -503,8 +531,31 @@ public class SplashScreen implements Screen {
         fontMicro.setColor(TEXT_MICRO.r, TEXT_MICRO.g, TEXT_MICRO.b, 0.85f * introAlpha);
         fontMicro.draw(batch, "PACKET FLOW", eqX + 10f * uiScale, eqY + eqH - 6f * uiScale);
 
+        // Top Header: Fanatic Four Logo + Name
+        if (ffLogoTexture != null) {
+            float ffSize = 34f * uiScale;
+            layout.setText(fontBadge, "FANATIC FOUR");
+            float groupW = ffSize + 10f * uiScale + layout.width;
+            float startX = cx - groupW / 2f;
+            float ffY = h - trapH / 2f - ffSize / 2f;
+
+            batch.setColor(1f, 1f, 1f, introAlpha);
+            batch.draw(ffLogoTexture, startX, ffY, ffSize, ffSize);
+            batch.setColor(Color.WHITE);
+
+            float textX = startX + ffSize + 10f * uiScale;
+            fontBadge.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, introAlpha);
+            fontBadge.draw(batch, "FANATIC FOUR", textX, h - 10f * uiScale);
+            fontMicro.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, introAlpha);
+            fontMicro.draw(batch, "GAMES", textX + (layout.width / 2f) - 18f * uiScale, h - 31f * uiScale);
+        } else {
+            drawCentered(fontBadge, "FANATIC FOUR", cx, h - 12f * uiScale);
+            drawCentered(fontMicro, "GAMES", cx, h - 32f * uiScale);
+        }
+
+        // Hero Logo (218f, framed cleanly inside 128f radar ring)
         if (logoTexture != null) {
-            float mainSize = (240f + pulse * 5f) * uiScale;
+            float mainSize = (218f + pulse * 4f) * uiScale;
             batch.setColor(1f, 1f, 1f, introAlpha);
             batch.draw(logoTexture, cx - mainSize / 2f, topLogoY - mainSize / 2f, mainSize, mainSize);
             batch.setColor(Color.WHITE);
@@ -522,8 +573,8 @@ public class SplashScreen implements Screen {
         fontPacket.draw(batch, packetTxt, textStartX, titleY + 12f * uiScale);
         fontGuard.draw(batch, guardTxt, textStartX + packetW, titleY + 12f * uiScale);
 
-        drawCentered(fontSub, "D Y N A M I C   N E T W O R K   D E F E N S E", cx, h * 0.45f);
-        drawCentered(fontTag, "Adaptive algorithms. Unbreakable defense.", cx, h * 0.39f);
+        drawCentered(fontSub, "D Y N A M I C   N E T W O R K   D E F E N S E", cx, h * 0.430f);
+        drawCentered(fontTag, "Adaptive algorithms. Unbreakable defense.", cx, h * 0.370f);
 
         fontSmall.setColor(ready ? EMERALD_OK : CYAN_BRIGHT);
         fontSmall.draw(batch, ready ? "INITIALIZATION COMPLETE" : "INITIALIZING DEFENSE PROTOCOL",
@@ -550,6 +601,16 @@ public class SplashScreen implements Screen {
                 || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
             game.setScreen(new MenuScreen(game));
             dispose();
+        }
+    }
+
+    private void drawOpenArc(float cx, float cy, float radius, float startDeg, float degrees, int segments) {
+        float step = degrees / segments;
+        for (int i = 0; i < segments; i++) {
+            float a1 = MathUtils.degreesToRadians * (startDeg + i * step);
+            float a2 = MathUtils.degreesToRadians * (startDeg + (i + 1) * step);
+            sr.line(cx + MathUtils.cos(a1) * radius, cy + MathUtils.sin(a1) * radius,
+                    cx + MathUtils.cos(a2) * radius, cy + MathUtils.sin(a2) * radius);
         }
     }
 
@@ -596,11 +657,11 @@ public class SplashScreen implements Screen {
 
         float rotA = (elapsed * 45f) % 360f;
         float rotB = (-elapsed * 32f) % 360f;
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.48f * alpha);
-        sr.arc(cx, cy, radius * 1.10f, rotA, 50f, 20);
-        sr.arc(cx, cy, radius * 1.10f, rotA + 180f, 50f, 20);
-        sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.40f * alpha);
-        sr.arc(cx, cy, radius * 0.66f, rotB, 70f, 20);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.55f * alpha);
+        drawOpenArc(cx, cy, radius * 1.07f, rotA, 55f, 20);
+        drawOpenArc(cx, cy, radius * 1.07f, rotA + 180f, 55f, 20);
+        sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.42f * alpha);
+        drawOpenArc(cx, cy, radius * 0.84f, rotB, 65f, 20);
         sr.end();
 
         float a1 = elapsed * 0.95f;
@@ -678,8 +739,12 @@ public class SplashScreen implements Screen {
         fontBtn.dispose();
         fontMicro.dispose();
         fontCode.dispose();
+        fontBadge.dispose();
         if (logoTexture != null) {
             logoTexture.dispose();
+        }
+        if (ffLogoTexture != null) {
+            ffLogoTexture.dispose();
         }
     }
 }
