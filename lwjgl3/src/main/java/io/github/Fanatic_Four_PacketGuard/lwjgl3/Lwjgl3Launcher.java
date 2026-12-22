@@ -8,7 +8,6 @@ import com.badlogic.gdx.scenes.scene2d.utils.UIUtils;
 
 import io.github.Fanatic_Four_PacketGuard.Main;
 
-/** Launches the desktop (LWJGL3) application. */
 public class Lwjgl3Launcher {
     public static void main(String[] args) {
         if (StartupHelper.startNewJvmIfRequired()) return;
@@ -37,7 +36,8 @@ public class Lwjgl3Launcher {
         configuration.setWindowedMode(1280, 720);
         configuration.setResizable(true);
 
-        configuration.setWindowIcon("libgdx128.png", "libgdx64.png", "libgdx32.png", "libgdx16.png");
+        // PacketGuard Logo as window icon
+        configuration.setWindowIcon("PacketGuardAssets/Logo & Assets/PacketGuard Logo.png");
         return configuration;
     }
 }
