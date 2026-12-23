@@ -5,7 +5,7 @@ import java.util.List;
 
 public class CyberSecurityData {
 
-    public enum VisualType {
+        public enum VisualType {
         WEIGHTED_GRAPH,
         ASTAR_FRONTIER,
         DIJKSTRA_VS_BFS,
@@ -22,7 +22,8 @@ public class CyberSecurityData {
         DDOS_FLOOD,
         MITM,
         SYSTEM_LAYERS,
-        COMPLEXITY_CHART
+        COMPLEXITY_CHART,
+        CRYPTO_HASHING
     }
 
     public static class Topic {
