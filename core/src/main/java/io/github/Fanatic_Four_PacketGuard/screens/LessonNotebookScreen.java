@@ -391,7 +391,7 @@ public class LessonNotebookScreen implements Screen {
 
         float introTopY = topY - 12f * s + contentScroll;
         float lensRowH = 74f * s;
-        float lensRowY = introTopY - 66f * s - lensRowH;
+        float lensRowY = introTopY - 80f * s - lensRowH;
         float bannerH = 52f * s;
         float bannerY = lensRowY - 10f * s - bannerH;
         float flowRowH = 28f * s;
@@ -661,12 +661,12 @@ public class LessonNotebookScreen implements Screen {
         if (ScissorStack.pushScissors(scissors)) {
             fontCode.setColor(CYAN_BRIGHT);
             fontCode.draw(batch, topic.kicker.toUpperCase(), contentX + 2f * s, introTopY - 10f * s);
-            fontTitle.getData().setScale((hasTitleTtf ? 0.5f : 1f) * 1.65f * s);
+            fontTitle.getData().setScale((hasTitleTtf ? 0.5f : 1f) * 1.75f * s);
             fontTitle.setColor(WHITE_PURE);
             fontTitle.draw(batch, topic.title, contentX + 2f * s, introTopY - 34f * s);
             fontTitle.getData().setScale((hasTitleTtf ? 0.5f : 1f) * 2.15f * s);
             fontSmall.setColor(TEXT_MUTED);
-            fontSmall.draw(batch, topic.subtitle, contentX + 2f * s, introTopY - 62f * s,
+            fontSmall.draw(batch, topic.subtitle, contentX + 2f * s, introTopY - 58f * s,
                     contentW - 4f * s, Align.left, true);
 
             fontCode.setColor(CYAN_BRIGHT);
