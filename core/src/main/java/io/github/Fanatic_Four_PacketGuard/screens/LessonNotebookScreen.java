@@ -75,10 +75,10 @@ public class LessonNotebookScreen implements Screen {
     private final Rectangle[] modeTabs = new Rectangle[4];
     private final List<Rectangle> topicRects = new ArrayList<>();
 
-    private static final Color BG_DEEP      = new Color(0.011f, 0.028f, 0.048f, 1f);
-    private static final Color BG_SIDEBAR   = new Color(0.014f, 0.038f, 0.066f, 0.99f);
-    private static final Color PANEL_DARK   = new Color(0.020f, 0.056f, 0.092f, 0.96f);
-    private static final Color PANEL_ALT    = new Color(0.014f, 0.042f, 0.072f, 0.97f);
+    private static final Color BG_DEEP      = new Color(0.015f, 0.036f, 0.068f, 1f);
+    private static final Color BG_SIDEBAR   = new Color(0.019f, 0.052f, 0.088f, 0.98f);
+    private static final Color PANEL_DARK   = new Color(0.030f, 0.078f, 0.122f, 0.94f);
+    private static final Color PANEL_ALT    = new Color(0.022f, 0.060f, 0.100f, 0.96f);
     private static final Color PANEL_HOVER  = new Color(0.10f, 0.34f, 0.46f, 0.95f);
     private static final Color CALLOUT_BG   = new Color(0.052f, 0.058f, 0.028f, 0.96f);
     private static final Color CYAN_BRIGHT  = new Color(0.24f, 0.88f, 1f, 1f);
@@ -87,6 +87,7 @@ public class LessonNotebookScreen implements Screen {
     private static final Color AMBER_WARN   = new Color(1.00f, 0.78f, 0.18f, 1f);
     private static final Color ORANGE_ROUTE = new Color(1.00f, 0.46f, 0.20f, 1f);
     private static final Color RED_ALERT    = new Color(0.96f, 0.28f, 0.34f, 1f);
+    private static final Color RED_SHELL    = new Color(0.62f, 0.10f, 0.18f, 1f);
     private static final Color PURPLE_MITM  = new Color(0.68f, 0.32f, 0.92f, 1f);
     private static final Color WHITE_PURE   = new Color(0.95f, 0.98f, 1f, 1f);
     private static final Color TEXT_MUTED   = new Color(0.68f, 0.81f, 0.89f, 1f);
@@ -99,6 +100,7 @@ public class LessonNotebookScreen implements Screen {
     private static final String[] MODE_SUBS = {
         "Visual explanations", "Theory & implementation", "Live demonstration", "Tactical application"
     };
+    private static final float[] VISUAL_PACKET_OFFSETS = { 0f, 0.22f, 0.40f, 0.60f };
 
     private static final String[] LENS_LEFT_HEADERS = {
         "REMEMBER THIS", "COMPLEXITY / PERFORMANCE", "LEARNING OUTCOME", "BEST USE"
@@ -658,7 +660,7 @@ public class LessonNotebookScreen implements Screen {
             fontTitle.draw(batch, topic.title, contentX + 2f * s, introTopY - 34f * s);
             fontTitle.getData().setScale((hasTitleTtf ? 0.5f : 1f) * 2.15f * s);
             fontSmall.setColor(TEXT_MUTED);
-            fontSmall.draw(batch, topic.subtitle, contentX + 2f * s, introTopY - 53f * s,
+            fontSmall.draw(batch, topic.subtitle, contentX + 2f * s, introTopY - 64f * s,
                     contentW - 4f * s, Align.left, true);
 
             fontCode.setColor(CYAN_BRIGHT);
@@ -882,7 +884,7 @@ public class LessonNotebookScreen implements Screen {
     private void drawTopicVisualization(Topic topic, float x, float y, float w, float h, float s, float pulse) {
         VisualType type = topic.visualType;
         sr.begin(ShapeRenderer.ShapeType.Filled);
-        sr.setColor(0.010f, 0.028f, 0.048f, 0.96f);
+        sr.setColor(0.018f, 0.050f, 0.082f, 0.98f);
         sr.rect(x, y, w, h);
         float gridStep = 34f * s;
         sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.075f);
@@ -992,6 +994,16 @@ public class LessonNotebookScreen implements Screen {
                 }
             }
 
+            int malwareCount = type == VisualType.DDOS_FLOOD ? 3 : 1;
+            for (int i = 0; i < malwareCount; i++) {
+                float progress = (simProgress + i * 0.34f) % 1f;
+                float malwareX = MathUtils.lerp(laneL, laneR, progress);
+                float malwareY = type == VisualType.DDOS_FLOOD
+                        ? laneY + MathUtils.sin(elapsed * 5f + i * 1.3f) * 38f * s
+                        : laneY;
+                drawNotebookMalware(malwareX, malwareY, s, i * 2f);
+            }
+
             sr.setColor(0.28f, 0.08f, 0.08f, 0.95f);
             sr.rect(x + w - 146f * s, y + 18f * s, 132f * s, 20f * s);
         } else if (type == VisualType.DOUBLY_LINKED) {
@@ -1095,16 +1107,18 @@ public class LessonNotebookScreen implements Screen {
             };
 
             int segCount = pxPts.length - 1;
-            float totalSeg = simProgress * segCount;
-            int activeSeg = MathUtils.clamp((int) totalSeg, 0, segCount - 1);
-            float localT = totalSeg - activeSeg;
-            float ppx = MathUtils.lerp(pxPts[activeSeg], pxPts[activeSeg + 1], localT);
-            float ppy = MathUtils.lerp(pyPts[activeSeg], pyPts[activeSeg + 1], localT);
+            for (float offset : VISUAL_PACKET_OFFSETS) {
+                float packetProgress = (simProgress + offset) % 1f;
+                float totalSeg = packetProgress * segCount;
+                int activeSeg = MathUtils.clamp((int) totalSeg, 0, segCount - 1);
+                float localT = totalSeg - activeSeg;
+                float ppx = MathUtils.lerp(pxPts[activeSeg], pxPts[activeSeg + 1], localT);
+                float ppy = MathUtils.lerp(pyPts[activeSeg], pyPts[activeSeg + 1], localT);
 
-            sr.setColor(ORANGE_ROUTE.r, ORANGE_ROUTE.g, ORANGE_ROUTE.b, 0.30f);
-            sr.circle(ppx, ppy, 11f * s, 14);
-            sr.setColor(ORANGE_ROUTE);
-            sr.circle(ppx, ppy, 5.5f * s, 12);
+                sr.setColor(ORANGE_ROUTE.r, ORANGE_ROUTE.g, ORANGE_ROUTE.b, 0.22f);
+                sr.circle(ppx, ppy, 16f * s, 16);
+                drawNotebookMalware(ppx, ppy, s, offset * 10f);
+            }
 
             sr.setColor(CYAN_BRIGHT);
             drawDiamondFilled(x + cellW * 2.9f, y + cellH * 1.15f, 10f * s);
@@ -1116,6 +1130,35 @@ public class LessonNotebookScreen implements Screen {
             drawShield(x + cellW * 9.15f, y + cellH * 1.55f, 15f * s);
         }
         sr.end();
+    }
+
+    private void drawNotebookMalware(float x, float y, float s, float phase) {
+        float wiggle = MathUtils.sin(elapsed * 9f + phase) * 1.4f * s;
+        float[][] legs = {
+            { -6f, 4f, -15f, 9f },
+            { -7f, 1f, -16f, 2f },
+            { -7f, -2f, -15f, -5f },
+            { -5f, -5f, -12f, -10f }
+        };
+
+        sr.setColor(ORANGE_ROUTE);
+        for (int i = 0; i < legs.length; i++) {
+            float[] leg = legs[i];
+            float offset = (i % 2 == 0) ? wiggle : -wiggle;
+            sr.rectLine(x + leg[0] * s, y + leg[1] * s, x + leg[2] * s, y + leg[3] * s + offset, 1.8f * s);
+            sr.rectLine(x - leg[0] * s, y + leg[1] * s, x - leg[2] * s, y + leg[3] * s - offset, 1.8f * s);
+        }
+
+        sr.setColor(RED_ALERT);
+        sr.ellipse(x - 8.5f * s, y - 6.8f * s, 17f * s, 13.6f * s, 16);
+        sr.setColor(RED_SHELL);
+        sr.ellipse(x - 6.2f * s, y - 4.8f * s, 12.4f * s, 9.6f * s, 16);
+
+        sr.setColor(AMBER_WARN);
+        sr.triangle(x - 4.6f * s, y + 2.4f * s, x - 1.2f * s, y + 0.6f * s, x - 4.2f * s, y - 0.6f * s);
+        sr.triangle(x + 4.6f * s, y + 2.4f * s, x + 1.2f * s, y + 0.6f * s, x + 4.2f * s, y - 0.6f * s);
+        sr.setColor(ORANGE_ROUTE);
+        sr.rect(x - 2.6f * s, y - 3f * s, 5.2f * s, 1.2f * s);
     }
 
     private void drawTopicConnections(VisualType type, float x, float y, float w, float h, float s, float pulse) {
@@ -1308,12 +1351,23 @@ public class LessonNotebookScreen implements Screen {
             drawCentered(fontCode, "BFS REACHABILITY SCAN", x + w * 0.50f, cy + 10f * s);
             fontCode.setColor(EMERALD_OK);
             drawCentered(fontCode, "VALID PATH WITH LANE", x + w * 0.83f, cy + 10f * s);
+            fontCode.setColor(CYAN_BRIGHT);
+            drawCentered(fontCode, "INGRESS", x + w * 0.14f, cy + 32f * s);
+            fontCode.setColor(WHITE_PURE);
+            drawCentered(fontCode, "CAPACITY CHECK", x + w * 0.50f, cy - 30f * s);
+            fontCode.setColor(EMERALD_OK);
+            drawCentered(fontCode, "EGRESS", x + w * 0.83f, cy - 30f * s);
         } else if (type == VisualType.RANSOMWARE) {
             fontCode.setColor(RED_ALERT);
             drawCentered(fontCode, "ENCRYPTION", x + w * 0.44f, cy - 28f * s);
             drawCentered(fontCode, "ENCRYPTION BLOCKED", x + w - 80f * s, y + 32f * s);
             fontCode.setColor(CYAN_BRIGHT);
             drawCentered(fontCode, "CORE", x + w * 0.90f, cy - 30f * s);
+            drawCentered(fontCode, "EDGE ROUTER", x + w * 0.26f, cy - 58f * s);
+            fontCode.setColor(EMERALD_OK);
+            drawCentered(fontCode, "FIREWALL", x + w * 0.60f, cy - 58f * s);
+            fontCode.setColor(ORANGE_ROUTE);
+            drawCentered(fontCode, "MALWARE", x + w * (0.12f + simProgress * 0.68f), cy + 18f * s);
         } else if (type == VisualType.MITM) {
             fontCode.setColor(WHITE_PURE);
             drawCentered(fontCode, "FALSE RELAY", x + w * 0.44f, cy);
@@ -1321,20 +1375,61 @@ public class LessonNotebookScreen implements Screen {
             drawCentered(fontCode, "SIGNATURE MISMATCH", x + w - 80f * s, y + 32f * s);
             fontCode.setColor(CYAN_BRIGHT);
             drawCentered(fontCode, "CORE", x + w * 0.90f, cy - 30f * s);
+            drawCentered(fontCode, "CLIENT", x + w * 0.26f, cy - 58f * s);
+            fontCode.setColor(EMERALD_OK);
+            drawCentered(fontCode, "SERVER", x + w * 0.60f, cy - 58f * s);
+            fontCode.setColor(ORANGE_ROUTE);
+            drawCentered(fontCode, "MALWARE", x + w * (0.12f + simProgress * 0.68f), cy + 18f * s);
         } else if (type == VisualType.DDOS_FLOOD) {
             fontCode.setColor(RED_ALERT);
             drawCentered(fontCode, "8 FPS -> 3 FPS", x + w - 80f * s, y + 32f * s);
             fontCode.setColor(CYAN_BRIGHT);
             drawCentered(fontCode, "CORE", x + w * 0.90f, cy - 30f * s);
+            drawCentered(fontCode, "BOTNET", x + w * 0.26f, cy - 58f * s);
+            fontCode.setColor(EMERALD_OK);
+            drawCentered(fontCode, "RATE LIMITER", x + w * 0.60f, cy - 58f * s);
+            fontCode.setColor(ORANGE_ROUTE);
+            for (int i = 0; i < 3; i++) {
+                float progress = (simProgress + i * 0.34f) % 1f;
+                float malwareY = cy + MathUtils.sin(elapsed * 5f + i * 1.3f) * 38f * s + 18f * s;
+                drawCentered(fontCode, "MALWARE", x + w * (0.12f + progress * 0.68f), malwareY);
+            }
         } else if (type == VisualType.DOUBLY_LINKED) {
+            int count = 5;
+            float bw = Math.min(92f * s, (w - 110f * s) / count);
+            float gap = 14f * s;
+            float startX = x + (w - (count * bw + (count - 1) * gap)) / 2f;
+            float nodeY = cy + 6f * s;
+            String[] values = { "12", "24", "31", "42", "58" };
+            fontCode.setColor(WHITE_PURE);
+            for (int i = 0; i < count; i++) {
+                float centerX = startX + i * (bw + gap) + bw / 2f;
+                drawCentered(fontCode, values[i], centerX, nodeY + 4f * s);
+                fontCode.setColor(i == 0 ? EMERALD_OK : (i == count - 1 ? AMBER_WARN : CYAN_BRIGHT));
+                drawCentered(fontCode, i == 0 ? "HEAD" : (i == 2 ? "CURRENT" : (i == count - 1 ? "TAIL" : "NODE")),
+                        centerX, nodeY + 35f * s);
+                fontCode.setColor(WHITE_PURE);
+                drawCentered(fontCode, String.valueOf(i), centerX, nodeY - 25f * s);
+            }
             fontCode.setColor(TEXT_MUTED);
-            drawCentered(fontCode, "prev <- CURRENT -> next  //  O(1) NAVIGATION", x + w / 2f, y + 28f * s);
+            drawCentered(fontCode, "PREV <- DATA -> NEXT  //  O(1) NAVIGATION", x + w / 2f, y + 24f * s);
         } else if (type == VisualType.NARY_TREE) {
             fontCode.setColor(CYAN_BRIGHT);
             drawCentered(fontCode, "FIREWALL", x + w / 2f, y + h * 0.78f - 12f * s);
             String[] mids = { "REINFORCED", "ADAPTIVE", "REFLECTIVE" };
             float[] mx = { x + w * 0.20f, x + w * 0.50f, x + w * 0.80f };
             for (int i = 0; i < 3; i++) drawCentered(fontCode, mids[i], mx[i], y + h * 0.46f + 4f * s);
+            fontCode.setColor(TEXT_MUTED);
+            drawCentered(fontCode, "LEVEL 0", x + w / 2f, y + h - 10f * s);
+            String[] leaves = { "IDS", "WAF", "IPS", "ACL", "VPN", "EDR" };
+            fontCode.setColor(EMERALD_OK);
+            float leafY = y + h * 0.18f;
+            for (int i = 0; i < leaves.length; i++) {
+                float leafX = x + w * (0.12f + i * 0.152f);
+                drawCentered(fontCode, leaves[i], leafX, leafY + 4f * s);
+            }
+            fontCode.setColor(TEXT_MUTED);
+            drawCentered(fontCode, "LEVEL 2: SPECIALIZED DEFENSES", x + w / 2f, y + 8f * s);
         } else if (type == VisualType.TRIE_SEARCH) {
             fontCode.setColor(WHITE_PURE);
             drawCentered(fontCode, "ROOT", x + w / 2f, y + h * 0.80f + 4f * s);
@@ -1350,6 +1445,13 @@ public class LessonNotebookScreen implements Screen {
             fontCode.setColor(CYAN_BRIGHT);
             drawCentered(fontCode, "CHILD [9]", x + w * 0.32f, y + h * 0.46f + 20f * s);
             drawCentered(fontCode, "CHILD [11]", x + w * 0.68f, y + h * 0.46f + 20f * s);
+            fontCode.setColor(BG_DEEP);
+            String[] leafValues = { "13", "17", "18", "21" };
+            float[] leafXs = { x + w * 0.20f, x + w * 0.42f, x + w * 0.58f, x + w * 0.80f };
+            float leafY = y + h * 0.20f;
+            for (int i = 0; i < leafValues.length; i++) {
+                drawCentered(fontCode, leafValues[i], leafXs[i], leafY + 4f * s);
+            }
         } else if (type == VisualType.CRYPTO_HASHING) {
             float inX = x + w * 0.14f;
             float midX = x + w * 0.46f;
@@ -1370,13 +1472,87 @@ public class LessonNotebookScreen implements Screen {
         } else {
             float cellW = w / 10f;
             float cellH = h / 4f;
-            fontCode.setColor(AMBER_WARN);
-            drawCentered(fontCode, "F=14", x + cellW * 4.2f, y + cellH * 0.45f);
-            drawCentered(fontCode, "F=18", x + cellW * 6.5f, y + cellH * 2.75f);
             fontCode.setColor(CYAN_BRIGHT);
-            drawCentered(fontCode, "CORE", x + cellW * 9.15f, y + cellH * 0.52f);
+            drawCentered(fontCode, "START", x + cellW * 0.5f, y + cellH * 2.5f + 18f * s);
+            drawCentered(fontCode, "RELAY", x + cellW * 2.9f, y + cellH * 1.15f + 18f * s);
+            drawCentered(fontCode, "GATEWAY", x + cellW * 4.6f, y + cellH * 1.55f + 20f * s);
             fontCode.setColor(EMERALD_OK);
-            drawCentered(fontCode, "RELAY", x + cellW * 2.9f, y + cellH * 0.48f);
+            drawCentered(fontCode, "INSPECTOR", x + cellW * 5.45f, y + cellH * 2.85f + 18f * s);
+            fontCode.setColor(CYAN_BRIGHT);
+            drawCentered(fontCode, "CORE", x + cellW * 9.15f, y + cellH * 1.55f + 22f * s);
+
+            fontCode.setColor(AMBER_WARN);
+            if (type == VisualType.ASTAR_FRONTIER) {
+                drawCentered(fontCode, "G=6 H=8", x + cellW * 4.2f, y + cellH * 0.45f);
+                drawCentered(fontCode, "F=18", x + cellW * 6.5f, y + cellH * 2.75f);
+            } else if (type == VisualType.WEIGHTED_GRAPH) {
+                drawCentered(fontCode, "EDGE w=4", x + cellW * 3.5f, y + cellH * 2.5f + 8f * s);
+                drawCentered(fontCode, "EDGE w=2", x + cellW * 6.5f, y + cellH * 2.2f + 8f * s);
+            } else if (type == VisualType.DIJKSTRA_VS_BFS) {
+                drawCentered(fontCode, "DIST=11", x + cellW * 4.2f, y + cellH * 0.45f);
+                drawCentered(fontCode, "HOPS=4", x + cellW * 6.5f, y + cellH * 2.75f);
+            } else if (type == VisualType.MALICIOUS_PACKETS) {
+                drawCentered(fontCode, "14 PACKETS", x + cellW * 4.2f, y + cellH * 0.45f);
+                drawCentered(fontCode, "3 DROPPED", x + cellW * 6.5f, y + cellH * 2.75f);
+            } else if (type == VisualType.SECURITY_GUARDS) {
+                drawCentered(fontCode, "GUARD 01", x + cellW * 4.2f, y + cellH * 0.45f);
+                drawCentered(fontCode, "GUARD 02", x + cellW * 6.5f, y + cellH * 2.75f);
+            } else if (type == VisualType.ADJACENCY_LIST) {
+                drawCentered(fontCode, "2 -> 4", x + cellW * 4.2f, y + cellH * 0.45f);
+                drawCentered(fontCode, "2 -> 7", x + cellW * 6.5f, y + cellH * 2.75f);
+            } else if (type == VisualType.FIFO_QUEUE) {
+                drawCentered(fontCode, "QUEUE ITEM 01", x + cellW * 4.2f, y + cellH * 0.45f);
+                drawCentered(fontCode, "QUEUE ITEM 02", x + cellW * 6.5f, y + cellH * 2.75f);
+            }
+
+            fontCode.setColor(EMERALD_OK);
+            if (type == VisualType.FIFO_QUEUE) {
+                drawCentered(fontCode, "FRONT", x + cellW * 0.5f, y + cellH * 2.5f - 18f * s);
+                drawCentered(fontCode, "REAR", x + cellW * 9.15f, y + cellH * 1.55f - 18f * s);
+            }
+
+            String annotation = "PATH COST: 150";
+            if (type == VisualType.ASTAR_FRONTIER) {
+                annotation = "OPEN SET: F = G + H";
+            } else if (type == VisualType.DIJKSTRA_VS_BFS) {
+                annotation = "DIJKSTRA: COSTS  |  BFS: HOPS";
+            } else if (type == VisualType.MALICIOUS_PACKETS) {
+                annotation = "MALICIOUS PACKET FLOW";
+            } else if (type == VisualType.SECURITY_GUARDS) {
+                annotation = "BFS CHECKPOINTS: 4";
+            } else if (type == VisualType.ADJACENCY_LIST) {
+                annotation = "ADJ[2] -> [4, 7]";
+            } else if (type == VisualType.FIFO_QUEUE) {
+                annotation = "FRONT: DEQUEUE  |  REAR: ENQUEUE";
+            }
+            fontCode.setColor(AMBER_WARN);
+            drawCentered(fontCode, annotation, x + w / 2f, y + 8f * s);
+
+            if (type == VisualType.WEIGHTED_GRAPH || type == VisualType.ASTAR_FRONTIER
+                    || type == VisualType.DIJKSTRA_VS_BFS || type == VisualType.MALICIOUS_PACKETS
+                    || type == VisualType.SECURITY_GUARDS || type == VisualType.ADJACENCY_LIST
+                    || type == VisualType.FIFO_QUEUE) {
+                float[] px = {
+                    x + cellW * 0.5f, x + cellW * 2.5f, x + cellW * 2.5f,
+                    x + cellW * 4.5f, x + cellW * 4.5f, x + cellW * 6.5f,
+                    x + cellW * 6.5f, x + cellW * 8.5f, x + cellW * 9.5f
+                };
+                float[] py = {
+                    y + cellH * 2.5f, y + cellH * 2.5f, y + cellH * 0.8f,
+                    y + cellH * 0.8f, y + cellH * 2.2f, y + cellH * 2.2f,
+                    y + cellH * 0.6f, y + cellH * 0.6f, y + cellH * 1.5f
+                };
+                fontCode.setColor(ORANGE_ROUTE);
+                for (int i = 0; i < VISUAL_PACKET_OFFSETS.length; i++) {
+                    float progress = (simProgress + VISUAL_PACKET_OFFSETS[i]) % 1f;
+                    float totalSeg = progress * (px.length - 1);
+                    int segment = MathUtils.clamp((int) totalSeg, 0, px.length - 2);
+                    float localT = totalSeg - segment;
+                    float malwareX = MathUtils.lerp(px[segment], px[segment + 1], localT);
+                    float malwareY = MathUtils.lerp(py[segment], py[segment + 1], localT);
+                    drawCentered(fontCode, "MALWARE", malwareX, malwareY + 18f * s);
+                }
+            }
         }
     }
 
@@ -1403,26 +1579,26 @@ public class LessonNotebookScreen implements Screen {
         for (int i = 0; i < bands; i++) {
             float t = i / (float) (bands - 1);
             sr.setColor(
-                    MathUtils.lerp(0.008f, 0.014f, t),
-                    MathUtils.lerp(0.020f, 0.052f, t),
-                    MathUtils.lerp(0.040f, 0.078f, t),
+                    MathUtils.lerp(0.014f, 0.032f, t),
+                    MathUtils.lerp(0.040f, 0.105f, t),
+                    MathUtils.lerp(0.080f, 0.180f, t),
                     1f);
             float x = w * i / bands;
             sr.rect(x, 0f, w / bands + 1f, h);
         }
 
         drawBackdropGlow(w * 0.78f + MathUtils.sin(elapsed * 0.22f) * 16f * s,
-                h * 0.66f, 300f * s, CYAN_BRIGHT, 0.055f);
+                h * 0.66f, 340f * s, CYAN_BRIGHT, 0.18f);
         drawBackdropGlow(w * 0.18f, h * 0.34f + MathUtils.cos(elapsed * 0.18f) * 10f * s,
-                230f * s, PURPLE_MITM, 0.035f);
-        drawBackdropGlow(w * 0.52f, h * 0.08f, 240f * s, EMERALD_OK, 0.022f);
+                250f * s, PURPLE_MITM, 0.10f);
+        drawBackdropGlow(w * 0.52f, h * 0.08f, 280f * s, EMERALD_OK, 0.075f);
         sr.end();
     }
 
     private void drawBackdropGlow(float x, float y, float radius, Color color, float intensity) {
         for (int i = 9; i >= 1; i--) {
             float t = i / 9f;
-            sr.setColor(color.r, color.g, color.b, intensity * (1.02f - t) * 0.36f);
+            sr.setColor(color.r, color.g, color.b, intensity * (1.02f - t) * 0.40f);
             sr.circle(x, y, radius * t, 28);
         }
     }

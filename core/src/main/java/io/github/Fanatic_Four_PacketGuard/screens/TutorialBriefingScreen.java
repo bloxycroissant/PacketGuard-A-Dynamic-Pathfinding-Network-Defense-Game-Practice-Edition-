@@ -68,9 +68,9 @@ public class TutorialBriefingScreen implements Screen {
     private final Rectangle resetBtnBounds = new Rectangle();
 
     // Hybrid Cybersecurity Palette
-    private static final Color BG_LEFT      = new Color(0.016f, 0.040f, 0.068f, 1f);
-    private static final Color BG_RIGHT     = new Color(0.036f, 0.125f, 0.185f, 1f);
-    private static final Color PANEL_DARK   = new Color(0.025f, 0.072f, 0.112f, 0.94f);
+    private static final Color BG_LEFT      = new Color(0.018f, 0.044f, 0.078f, 1f);
+    private static final Color BG_RIGHT     = new Color(0.050f, 0.165f, 0.235f, 1f);
+    private static final Color PANEL_DARK   = new Color(0.034f, 0.088f, 0.138f, 0.92f);
     private static final Color PANEL_HEADER = new Color(0.048f, 0.155f, 0.225f, 0.96f);
     private static final Color PANEL_HOVER  = new Color(0.10f, 0.34f, 0.46f, 0.95f);
     private static final Color CYAN_BRIGHT  = new Color(0.32f, 0.85f, 1f, 1f);
@@ -320,7 +320,7 @@ public class TutorialBriefingScreen implements Screen {
 
         // 1. Background Grid + Diagonal Cybersecurity Tint
         sr.begin(ShapeRenderer.ShapeType.Filled);
-        sr.setColor(BG_RIGHT.r, BG_RIGHT.g, BG_RIGHT.b, 0.25f);
+        sr.setColor(BG_RIGHT.r, BG_RIGHT.g, BG_RIGHT.b, 0.38f);
         sr.triangle(w * 0.28f, 0, w, 0, w, h);
         sr.triangle(w * 0.28f, 0, w, h, w * 0.50f, h);
 
@@ -956,26 +956,26 @@ public class TutorialBriefingScreen implements Screen {
         for (int i = 0; i < bands; i++) {
             float t = i / (float) (bands - 1);
             sr.setColor(
-                    MathUtils.lerp(0.010f, 0.020f, t),
-                    MathUtils.lerp(0.024f, 0.070f, t),
-                    MathUtils.lerp(0.046f, 0.098f, t),
+                    MathUtils.lerp(0.014f, 0.032f, t),
+                    MathUtils.lerp(0.040f, 0.105f, t),
+                    MathUtils.lerp(0.080f, 0.180f, t),
                     1f);
             float x = w * i / bands;
             sr.rect(x, 0f, w / bands + 1f, h);
         }
 
         drawBackdropGlow(w * 0.78f, h * 0.62f + MathUtils.sin(elapsed * 0.20f) * 12f * s,
-                300f * s, CYAN_BRIGHT, 0.055f);
+                340f * s, CYAN_BRIGHT, 0.18f);
         drawBackdropGlow(w * 0.18f + MathUtils.cos(elapsed * 0.17f) * 12f * s,
-                h * 0.40f, 230f * s, PURPLE_NODE, 0.034f);
-        drawBackdropGlow(w * 0.56f, h * 0.10f, 220f * s, ORANGE_ROUTE, 0.018f);
+                h * 0.40f, 250f * s, PURPLE_NODE, 0.10f);
+        drawBackdropGlow(w * 0.56f, h * 0.10f, 260f * s, ORANGE_ROUTE, 0.065f);
         sr.end();
     }
 
     private void drawBackdropGlow(float x, float y, float radius, Color color, float intensity) {
         for (int i = 9; i >= 1; i--) {
             float t = i / 9f;
-            sr.setColor(color.r, color.g, color.b, intensity * (1.02f - t) * 0.36f);
+            sr.setColor(color.r, color.g, color.b, intensity * (1.02f - t) * 0.40f);
             sr.circle(x, y, radius * t, 28);
         }
     }
