@@ -46,7 +46,7 @@ public class LessonNotebookScreen implements Screen {
     private final List<Topic> allTopics;
     private final List<Topic> filteredTopics = new ArrayList<>();
     private int selectedTopicIdx = 0;
-    private int activeMode = 1;
+    private int activeMode = 0;
 
     private String searchQuery = "";
     private boolean searchFocused = false;
@@ -68,28 +68,44 @@ public class LessonNotebookScreen implements Screen {
     private final Rectangle[] modeTabs = new Rectangle[4];
     private final List<Rectangle> topicRects = new ArrayList<>();
 
-    private static final Color BG_DEEP      = new Color(0.015f, 0.036f, 0.062f, 1f);
-    private static final Color BG_SIDEBAR   = new Color(0.018f, 0.048f, 0.082f, 0.98f);
-    private static final Color PANEL_DARK   = new Color(0.024f, 0.066f, 0.106f, 0.95f);
-    private static final Color PANEL_ALT    = new Color(0.016f, 0.046f, 0.078f, 0.96f);
-    private static final Color CALLOUT_BG   = new Color(0.075f, 0.055f, 0.022f, 0.95f);
-    private static final Color CYAN_BRIGHT  = new Color(0.32f, 0.85f, 1f, 1f);
-    private static final Color CYAN_DIM     = new Color(0.18f, 0.48f, 0.64f, 0.72f);
-    private static final Color EMERALD_OK   = new Color(0.18f, 0.90f, 0.64f, 1f);
+    private static final Color BG_DEEP      = new Color(0.011f, 0.028f, 0.048f, 1f);
+    private static final Color BG_SIDEBAR   = new Color(0.014f, 0.038f, 0.066f, 0.99f);
+    private static final Color PANEL_DARK   = new Color(0.020f, 0.056f, 0.092f, 0.96f);
+    private static final Color PANEL_ALT    = new Color(0.014f, 0.042f, 0.072f, 0.97f);
+    private static final Color CALLOUT_BG   = new Color(0.052f, 0.058f, 0.028f, 0.96f);
+    private static final Color CYAN_BRIGHT  = new Color(0.24f, 0.88f, 1f, 1f);
+    private static final Color CYAN_DIM     = new Color(0.14f, 0.44f, 0.58f, 0.78f);
+    private static final Color EMERALD_OK   = new Color(0.16f, 0.92f, 0.64f, 1f);
     private static final Color AMBER_WARN   = new Color(1.00f, 0.78f, 0.18f, 1f);
-    private static final Color ORANGE_ROUTE = new Color(1.00f, 0.48f, 0.22f, 1f);
-    private static final Color RED_ALERT    = new Color(0.95f, 0.28f, 0.34f, 1f);
+    private static final Color ORANGE_ROUTE = new Color(1.00f, 0.46f, 0.20f, 1f);
+    private static final Color RED_ALERT    = new Color(0.96f, 0.28f, 0.34f, 1f);
     private static final Color PURPLE_MITM  = new Color(0.68f, 0.32f, 0.92f, 1f);
     private static final Color WHITE_PURE   = new Color(0.95f, 0.98f, 1f, 1f);
-    private static final Color TEXT_MUTED   = new Color(0.68f, 0.80f, 0.88f, 1f);
-    private static final Color TEXT_DIM     = new Color(0.46f, 0.58f, 0.68f, 1f);
+    private static final Color TEXT_MUTED   = new Color(0.68f, 0.81f, 0.89f, 1f);
+    private static final Color TEXT_DIM     = new Color(0.45f, 0.58f, 0.68f, 1f);
 
     private static final String[] MODE_CODES = { "10+", "CS", "EDU", "ST" };
     private static final String[] MODE_LABELS = {
-        "YOUNG LEARNER", "CS / IT STUDENT", "EDUCATOR", "STRATEGY GAMER"
+        "YOUNG LEARNER", "CS / IT STUDENT", "TEACHER", "STRATEGY PLAYER"
     };
     private static final String[] MODE_SUBS = {
-        "Ages 10+ visual play", "Graphs, heaps & hashing", "Live lectures & step mode", "Replayability & detours"
+        "Visual explanations", "Theory & implementation", "Live demonstration", "Tactical application"
+    };
+
+    private static final String[] LENS_LEFT_HEADERS = {
+        "REMEMBER THIS", "COMPLEXITY / PERFORMANCE", "LEARNING OUTCOME", "BEST USE"
+    };
+    private static final String[] LENS_RIGHT_HEADERS = {
+        "EVERYDAY CONNECTION", "REAL-WORLD CONNECTION", "DISCUSSION PROMPT", "COUNTERPLAY"
+    };
+    private static final String[] LENS_BANNER_HEADERS = {
+        "MINI MISSION", "LAB EXERCISE", "CLASSROOM ACTIVITY", "MISSION CHALLENGE"
+    };
+    private static final String[][] LENS_COL_HEADERS = {
+        { "SEE IT", "DEFEND IT", "TRY IT" },
+        { "HOW IT WORKS", "HOW TO DEFEND", "APPLY IN THE GAME" },
+        { "EXPLAIN", "ASK", "DEMONSTRATE" },
+        { "READ THE BOARD", "COUNTER THE THREAT", "DEPLOY & VERIFY" }
     };
 
     public LessonNotebookScreen(Game game) {
@@ -131,7 +147,7 @@ public class LessonNotebookScreen implements Screen {
                 if (mousePos.x < w * 0.22f) {
                     sidebarScroll = MathUtils.clamp(sidebarScroll + amountY * 34f, 0f, 520f);
                 } else {
-                    targetContentScroll = MathUtils.clamp(targetContentScroll + amountY * 52f, 0f, 760f);
+                    targetContentScroll = MathUtils.clamp(targetContentScroll + amountY * 54f, 0f, 780f);
                 }
                 return true;
             }
@@ -178,6 +194,87 @@ public class LessonNotebookScreen implements Screen {
         sidebarScroll = 0f;
     }
 
+    private String getLensLeftBody(Topic topic) {
+        if (activeMode == 0) {
+            return "You do not need to memorize symbols. " + topic.studentHeadline;
+        }
+        if (activeMode == 1) {
+            return topic.conceptHeadline + "  |  " + topic.visualFormula;
+        }
+        if (activeMode == 2) {
+            return topic.teacherHeadline;
+        }
+        return topic.strategyHeadline;
+    }
+
+    private String getLensRightBody(Topic topic) {
+        if (activeMode == 0 || activeMode == 1) {
+            return topic.conceptDesc;
+        }
+        if (activeMode == 2) {
+            return topic.teacherDesc;
+        }
+        return topic.strategyDesc;
+    }
+
+    private String getLensBannerBody(Topic topic) {
+        if (activeMode == 0) {
+            return topic.calloutStudent;
+        }
+        if (activeMode == 1) {
+            return topic.calloutConcept;
+        }
+        if (activeMode == 2) {
+            return topic.calloutTeacher;
+        }
+        return topic.calloutStrategy;
+    }
+
+    private String[][] getLensColumns(Topic topic) {
+        if (activeMode == 0) {
+            return new String[][] {
+                {
+                    "Find the colored path or highlighted node.",
+                    "Watch one decision happen.",
+                    "Pause if the board moves too quickly."
+                },
+                topic.step2Bullets,
+                topic.step3Bullets
+            };
+        }
+        if (activeMode == 1) {
+            return new String[][] {
+                topic.step1Bullets,
+                topic.step2Bullets,
+                topic.step3Bullets
+            };
+        }
+        if (activeMode == 2) {
+            return new String[][] {
+                topic.step1Bullets,
+                {
+                    "What should happen next, and why?",
+                    "Which value or visual clue supports that answer?",
+                    "How would the result change under a different algorithm?"
+                },
+                {
+                    "Open Freeplay and reproduce the starting condition.",
+                    "Pause before the decision and let learners vote.",
+                    "Reveal the next frame and discuss the result."
+                }
+            };
+        }
+        return new String[][] {
+            {
+                "Identify the active route and Priority 1 threat.",
+                "Check remaining bandwidth and Core integrity.",
+                "Find the junction affecting the most packets."
+            },
+            topic.step2Bullets,
+            topic.step3Bullets
+        };
+    }
+
     @Override
     public void render(float delta) {
         elapsed += delta;
@@ -199,12 +296,12 @@ public class LessonNotebookScreen implements Screen {
         float pulse = 0.5f + 0.5f * MathUtils.sin(elapsed * 3.8f);
         float slowPulse = 0.5f + 0.5f * MathUtils.sin(elapsed * 1.9f);
 
-        fontHeader.getData().setScale(1.18f * s);
-        fontTitle.getData().setScale(2.35f * s);
+        fontHeader.getData().setScale(1.15f * s);
+        fontTitle.getData().setScale(2.15f * s);
         fontTab.getData().setScale(0.72f * s);
         fontSubTitle.getData().setScale(0.95f * s);
-        fontBody.getData().setScale(0.78f * s);
-        fontSmall.getData().setScale(0.70f * s);
+        fontBody.getData().setScale(0.76f * s);
+        fontSmall.getData().setScale(0.69f * s);
         fontCode.getData().setScale(0.62f * s);
 
         mousePos.set(Gdx.input.getX(), Gdx.input.getY());
@@ -219,210 +316,142 @@ public class LessonNotebookScreen implements Screen {
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
         float topBarH = 44f * s;
-        float tabBarH = 52f * s;
-        float sideW   = Math.min(258f * s, w * 0.215f);
-        float contentX = sideW + 30f * s;
-        float contentW = Math.min(w - sideW - 60f * s, 960f * s);
+        float tabBarH = 54f * s;
+        float sideW   = Math.min(254f * s, w * 0.21f);
+        float contentX = sideW + 24f * s;
+        float contentW = w - sideW - 48f * s;
         float topY = h - topBarH - tabBarH;
 
         Topic topic = filteredTopics.isEmpty() ? allTopics.get(0) : filteredTopics.get(selectedTopicIdx);
 
         sr.begin(ShapeRenderer.ShapeType.Filled);
-        float scanY = h - ((elapsed * 78f * s) % (h + 80f)) + 40f;
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.025f);
-        sr.rect(sideW, scanY - 22f * s, w - sideW, 44f * s);
+        float scanY = h - ((elapsed * 72f * s) % (h + 80f)) + 40f;
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.028f);
+        sr.rect(sideW, scanY - 20f * s, w - sideW, 40f * s);
         sr.end();
 
         sr.begin(ShapeRenderer.ShapeType.Line);
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.026f);
-        float gs = 44f * s;
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.032f);
+        float gs = 42f * s;
         for (float x = sideW; x <= w; x += gs) sr.line(x, 0, x, h);
         for (float y = 0; y <= h; y += gs) sr.line(sideW, y, w, y);
         sr.end();
 
-        float curY = topY - 20f * s + contentScroll;
-        float headerBlockH = 98f * s;
-        float modeCardH = 88f * s;
-        float modeCardY = curY - headerBlockH - modeCardH;
-        float flowCardH = 66f * s;
-        float flowCardY = modeCardY - 12f * s - flowCardH;
-        float visualH = 236f * s;
-        float visualY = flowCardY - 12f * s - visualH;
-        float infoRowH = 74f * s;
-        float infoRowY = visualY - 12f * s - infoRowH;
-        float calloutH = 44f * s;
-        float calloutY = infoRowY - 12f * s - calloutH;
-        float footRowH = 66f * s;
-        float footRowY = calloutY - 12f * s - footRowH;
-        float tacHeaderY = footRowY - 26f * s;
-        float keysH = 162f * s;
-        float keysY = tacHeaderY - 18f * s - keysH;
+        float curY = topY - 16f * s + contentScroll;
+        float halfGap = 12f * s;
+        float halfW = (contentW - halfGap) / 2f;
+        float lensRowH = 74f * s;
+        float lensRowY = curY - lensRowH;
+        float bannerH = 52f * s;
+        float bannerY = lensRowY - 10f * s - bannerH;
+        float deepCardY = bannerY - 14f * s;
+        float deepHeaderH = 68f * s;
+        float keysH = 186f * s;
+        float keysY = deepCardY - deepHeaderH - keysH - 12f * s;
+        float deepCardH = (deepCardY - keysY) + 14f * s;
         float simBarH = 34f * s;
-        float simBarY = keysY - 12f * s - simBarH;
+        float simBarY = keysY - 26f * s - simBarH;
         float tipBarH = 32f * s;
         float tipBarY = simBarY - 8f * s - tipBarH;
         float navBarH = 42f * s;
         float navBarY = tipBarY - 14f * s - navBarH;
 
-        float bxW = 92f * s;
-        float bxH = 32f * s;
-        float flowGap = 28f * s;
-        float totalFlowW = bxW * 3f + flowGap * 2f;
-        float flowX = contentX + (contentW - totalFlowW) / 2f;
-        float flowY = flowCardY + (flowCardH - bxH) / 2f;
-
-        float halfGap = 12f * s;
-        float halfW = (contentW - halfGap) / 2f;
-        float colGap = 12f * s;
-        float colW = (contentW - 2f * colGap) / 3f;
+        float colGap = 14f * s;
+        float colW = (contentW - 32f * s - 2f * colGap) / 3f;
+        float colStartX = contentX + 16f * s;
 
         float indexCardH = 66f * s;
         float indexCardY = 14f * s;
 
         sr.begin(ShapeRenderer.ShapeType.Filled);
         sr.setColor(PANEL_DARK);
-        drawChamferFill(contentX, modeCardY, contentW, modeCardH, 6f * s);
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.70f + 0.30f * pulse);
-        sr.rect(contentX, modeCardY, 3f * s, modeCardH);
-
-        sr.setColor(PANEL_ALT);
-        drawChamferFill(contentX, flowCardY, contentW, flowCardH, 6f * s);
-        sr.setColor(0.20f, 0.08f, 0.08f, 0.96f);
-        sr.rect(flowX, flowY, bxW, bxH);
-        sr.setColor(0.20f, 0.14f, 0.04f, 0.96f);
-        sr.rect(flowX + bxW + flowGap, flowY, bxW, bxH);
-        sr.setColor(0.04f, 0.18f, 0.24f, 0.96f);
-        sr.rect(flowX + 2f * (bxW + flowGap), flowY, bxW, bxH);
-
-        float flowDot1 = flowX + bxW + ((elapsed * 52f * s) % flowGap);
-        float flowDot2 = flowX + 2f * bxW + flowGap + ((elapsed * 52f * s) % flowGap);
-        sr.setColor(AMBER_WARN);
-        sr.circle(flowDot1, flowY + bxH / 2f, 2.8f * s, 10);
-        sr.setColor(CYAN_BRIGHT);
-        sr.circle(flowDot2, flowY + bxH / 2f, 2.8f * s, 10);
-
-        sr.setColor(PANEL_ALT);
-        drawChamferFill(contentX, visualY, contentW, visualH, 6f * s);
-        playBtn.set(contentX + contentW - 146f * s, visualY + visualH - 36f * s, 68f * s, 24f * s);
-        resetBtn.set(contentX + contentW - 72f * s, visualY + visualH - 36f * s, 58f * s, 24f * s);
-        sr.setColor(simPlaying ? new Color(0.10f, 0.36f, 0.48f, 0.95f) : new Color(0.05f, 0.16f, 0.24f, 0.95f));
-        sr.rect(playBtn.x, playBtn.y, playBtn.width, playBtn.height);
-        sr.setColor(new Color(0.05f, 0.14f, 0.20f, 0.95f));
-        sr.rect(resetBtn.x, resetBtn.y, resetBtn.width, resetBtn.height);
-
-        sr.setColor(PANEL_DARK);
-        sr.rect(contentX, infoRowY, halfW, infoRowH);
-        sr.rect(contentX + halfW + halfGap, infoRowY, halfW, infoRowH);
-        sr.setColor(CYAN_BRIGHT);
-        sr.rect(contentX, infoRowY, 3f * s, infoRowH);
-        sr.setColor(EMERALD_OK);
-        sr.rect(contentX + halfW + halfGap, infoRowY, 3f * s, infoRowH);
+        drawChamferFill(contentX, lensRowY, halfW, lensRowH, 7f * s);
+        drawChamferFill(contentX + halfW + halfGap, lensRowY, halfW, lensRowH, 7f * s);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.80f);
+        sr.rect(contentX, lensRowY, 3f * s, lensRowH);
+        sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.80f);
+        sr.rect(contentX + halfW + halfGap, lensRowY, 3f * s, lensRowH);
 
         sr.setColor(CALLOUT_BG);
-        sr.rect(contentX, calloutY, contentW, calloutH);
-        sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.75f + 0.25f * pulse);
-        sr.rect(contentX, calloutY, 3.5f * s, calloutH);
+        drawChamferFill(contentX, bannerY, contentW, bannerH, 6f * s);
+        sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.85f);
+        sr.rect(contentX, bannerY, 3.5f * s, bannerH);
 
-        sr.setColor(PANEL_DARK);
-        sr.rect(contentX, footRowY, halfW, footRowH);
-        sr.rect(contentX + halfW + halfGap, footRowY, halfW, footRowH);
+        sr.setColor(PANEL_ALT);
+        drawChamferFill(contentX, deepCardY - deepCardH, contentW, deepCardH, 8f * s);
 
+        String[][] colBullets = getLensColumns(topic);
         for (int i = 0; i < 3; i++) {
-            float cx = contentX + i * (colW + colGap);
+            float cx = colStartX + i * (colW + colGap);
+            Color dc = i == 0 ? CYAN_BRIGHT : (i == 1 ? ORANGE_ROUTE : EMERALD_OK);
             sr.setColor(PANEL_DARK);
-            sr.rect(cx, keysY, colW, keysH);
-            Color dc = i == 0 ? CYAN_BRIGHT : (i == 1 ? AMBER_WARN : EMERALD_OK);
-            sr.setColor(dc);
-            sr.rect(cx, keysY + keysH - 2.5f * s, colW, 2.5f * s);
-            sr.setColor(dc.r, dc.g, dc.b, 0.20f + 0.14f * pulse);
-            drawDiamondFilled(cx + 18f * s, keysY + keysH - 18f * s, 9f * s);
+            drawChamferFill(cx, keysY, colW, keysH, 6f * s);
+            sr.setColor(dc.r, dc.g, dc.b, 0.18f + 0.10f * pulse);
+            drawDiamondFilled(cx + 18f * s, keysY + keysH - 20f * s, 11f * s);
             for (int b = 0; b < 3; b++) {
-                float by = keysY + keysH - 68f * s - b * 36f * s;
-                sr.setColor(0.014f, 0.042f, 0.070f, 0.95f);
-                sr.rect(cx + 10f * s, by, colW - 20f * s, 28f * s);
-                sr.setColor(dc.r, dc.g, dc.b, 0.75f);
-                sr.rect(cx + 10f * s, by, 2.5f * s, 28f * s);
+                float by = keysY + keysH - 82f * s - b * 44f * s;
+                sr.setColor(0.012f, 0.038f, 0.064f, 0.96f);
+                sr.rect(cx + 10f * s, by, colW - 20f * s, 34f * s);
+                sr.setColor(dc.r, dc.g, dc.b, 0.82f);
+                sr.rect(cx + 10f * s, by, 2.5f * s, 34f * s);
             }
         }
 
-        sr.setColor(0.020f, 0.062f, 0.098f, 0.94f);
+        sr.setColor(0.020f, 0.062f, 0.098f, 0.95f);
         sr.rect(contentX, simBarY, contentW, simBarH);
         sr.setColor(AMBER_WARN);
         sr.rect(contentX, simBarY, 3.5f * s, simBarH);
 
-        sr.setColor(0.018f, 0.048f, 0.078f, 0.94f);
+        sr.setColor(0.018f, 0.048f, 0.078f, 0.95f);
         sr.rect(contentX, tipBarY, contentW, tipBarH);
         sr.setColor(EMERALD_OK);
         sr.rect(contentX, tipBarY, 3.5f * s, tipBarH);
 
+        playBtn.set(contentX + contentW - 146f * s, deepCardY - 38f * s, 64f * s, 22f * s);
+        resetBtn.set(contentX + contentW - 76f * s, deepCardY - 38f * s, 58f * s, 22f * s);
+
         prevBtn.set(contentX, navBarY + 6f * s, 112f * s, 30f * s);
         nextBtn.set(contentX + contentW - 112f * s, navBarY + 6f * s, 112f * s, 30f * s);
         sr.setColor(prevBtn.contains(mousePos.x, mousePos.y) ? new Color(0.08f, 0.24f, 0.36f, 0.95f) : PANEL_DARK);
-        sr.rect(prevBtn.x, prevBtn.y, prevBtn.width, prevBtn.height);
+        drawChamferFill(prevBtn.x, prevBtn.y, prevBtn.width, prevBtn.height, 4f * s);
         sr.setColor(nextBtn.contains(mousePos.x, mousePos.y) ? new Color(0.08f, 0.28f, 0.40f, 0.95f) : PANEL_DARK);
-        sr.rect(nextBtn.x, nextBtn.y, nextBtn.width, nextBtn.height);
+        drawChamferFill(nextBtn.x, nextBtn.y, nextBtn.width, nextBtn.height, 4f * s);
         sr.end();
 
         sr.begin(ShapeRenderer.ShapeType.Line);
         sr.setColor(CYAN_DIM);
-        drawChamferRect(contentX, modeCardY, contentW, modeCardH, 6f * s);
-        drawChamferRect(contentX, flowCardY, contentW, flowCardH, 6f * s);
-        drawChamferRect(contentX, visualY, contentW, visualH, 6f * s);
-        sr.rect(contentX, infoRowY, halfW, infoRowH);
-        sr.rect(contentX + halfW + halfGap, infoRowY, halfW, infoRowH);
-        sr.rect(contentX, footRowY, halfW, footRowH);
-        sr.rect(contentX + halfW + halfGap, footRowY, halfW, footRowH);
-
-        sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.65f);
-        sr.rect(contentX, calloutY, contentW, calloutH);
-
-        sr.setColor(RED_ALERT);
-        sr.rect(flowX, flowY, bxW, bxH);
-        sr.setColor(AMBER_WARN);
-        sr.rect(flowX + bxW + flowGap, flowY, bxW, bxH);
-        sr.setColor(CYAN_BRIGHT);
-        sr.rect(flowX + 2f * (bxW + flowGap), flowY, bxW, bxH);
-        sr.setColor(TEXT_DIM);
-        sr.line(flowX + bxW + 4f * s, flowY + bxH / 2f, flowX + bxW + flowGap - 4f * s, flowY + bxH / 2f);
-        sr.line(flowX + 2f * bxW + flowGap + 4f * s, flowY + bxH / 2f, flowX + 2f * (bxW + flowGap) - 4f * s, flowY + bxH / 2f);
-
-        sr.setColor(CYAN_BRIGHT);
-        sr.rect(playBtn.x, playBtn.y, playBtn.width, playBtn.height);
-        sr.setColor(TEXT_DIM);
-        sr.rect(resetBtn.x, resetBtn.y, resetBtn.width, resetBtn.height);
+        drawChamferRect(contentX, lensRowY, halfW, lensRowH, 7f * s);
+        drawChamferRect(contentX + halfW + halfGap, lensRowY, halfW, lensRowH, 7f * s);
+        drawChamferRect(contentX, deepCardY - deepCardH, contentW, deepCardH, 8f * s);
+        drawHudBrackets(contentX, deepCardY - deepCardH, contentW, deepCardH, 10f * s, CYAN_BRIGHT);
+        sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.72f);
+        drawChamferRect(contentX, bannerY, contentW, bannerH, 6f * s);
 
         for (int i = 0; i < 3; i++) {
-            float cx = contentX + i * (colW + colGap);
-            Color dc = i == 0 ? CYAN_BRIGHT : (i == 1 ? AMBER_WARN : EMERALD_OK);
+            float cx = colStartX + i * (colW + colGap);
+            Color dc = i == 0 ? CYAN_BRIGHT : (i == 1 ? ORANGE_ROUTE : EMERALD_OK);
             sr.setColor(CYAN_DIM);
-            sr.rect(cx, keysY, colW, keysH);
+            drawChamferRect(cx, keysY, colW, keysH, 6f * s);
             sr.setColor(dc);
-            drawDiamondLine(cx + 18f * s, keysY + keysH - 18f * s, 9f * s);
-            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.16f);
-            for (int b = 0; b < 3; b++) {
-                float by = keysY + keysH - 68f * s - b * 36f * s;
-                sr.rect(cx + 10f * s, by, colW - 20f * s, 28f * s);
-            }
+            drawDiamondLine(cx + 18f * s, keysY + keysH - 20f * s, 11f * s);
         }
-        sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.45f);
+        sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.50f);
         sr.rect(contentX, simBarY, contentW, simBarH);
-        sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.40f);
+        sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.45f);
         sr.rect(contentX, tipBarY, contentW, tipBarH);
         sr.setColor(CYAN_DIM);
-        sr.rect(prevBtn.x, prevBtn.y, prevBtn.width, prevBtn.height);
+        drawChamferRect(prevBtn.x, prevBtn.y, prevBtn.width, prevBtn.height, 4f * s);
         sr.setColor(CYAN_BRIGHT);
-        sr.rect(nextBtn.x, nextBtn.y, nextBtn.width, nextBtn.height);
+        drawChamferRect(nextBtn.x, nextBtn.y, nextBtn.width, nextBtn.height, 4f * s);
         sr.end();
-
-        drawTopicVisualization(topic, contentX + 16f * s, visualY + 14f * s, contentW - 32f * s, visualH - 56f * s, s, pulse);
 
         sr.begin(ShapeRenderer.ShapeType.Filled);
         sr.setColor(BG_SIDEBAR);
         sr.rect(0, 0, sideW, topY);
 
         searchBox.set(14f * s, topY - 82f * s, sideW - 28f * s, 28f * s);
-        sr.setColor(0.012f, 0.032f, 0.056f, 0.98f);
-        sr.rect(searchBox.x, searchBox.y, searchBox.width, searchBox.height);
+        sr.setColor(0.010f, 0.028f, 0.050f, 0.99f);
+        drawChamferFill(searchBox.x, searchBox.y, searchBox.width, searchBox.height, 4f * s);
 
         topicRects.clear();
         float itemY = searchBox.y - 44f * s + sidebarScroll;
@@ -434,40 +463,40 @@ public class LessonNotebookScreen implements Screen {
             boolean sel = (i == selectedTopicIdx);
             boolean hov = r.contains(mousePos.x, mousePos.y);
             if (sel) {
-                sr.setColor(0.06f, 0.20f, 0.32f, 0.95f);
-                sr.rect(r.x, r.y, r.width, r.height);
-                sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.65f + 0.35f * pulse);
+                sr.setColor(0.05f, 0.20f, 0.32f, 0.96f);
+                drawChamferFill(r.x, r.y, r.width, r.height, 4f * s);
+                sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.70f + 0.30f * pulse);
                 sr.rect(r.x, r.y, 3.5f * s, r.height);
             } else if (hov) {
-                sr.setColor(0.04f, 0.12f, 0.19f, 0.85f);
+                sr.setColor(0.035f, 0.11f, 0.18f, 0.86f);
                 sr.rect(r.x, r.y, r.width, r.height);
             }
         }
 
-        sr.setColor(0.014f, 0.042f, 0.072f, 0.98f);
-        sr.rect(12f * s, indexCardY, sideW - 24f * s, indexCardH);
-        sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.70f + 0.30f * slowPulse);
+        sr.setColor(0.012f, 0.038f, 0.066f, 0.99f);
+        drawChamferFill(12f * s, indexCardY, sideW - 24f * s, indexCardH, 5f * s);
+        sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.75f + 0.25f * slowPulse);
         sr.rect(12f * s, indexCardY + indexCardH - 2.5f * s, sideW - 24f * s, 2.5f * s);
 
-        sr.setColor(0.012f, 0.030f, 0.052f, 0.98f);
+        sr.setColor(0.010f, 0.026f, 0.046f, 0.99f);
         sr.rect(0, h - topBarH, w, topBarH);
-        sr.setColor(0.016f, 0.042f, 0.072f, 0.98f);
+        sr.setColor(0.014f, 0.038f, 0.066f, 0.99f);
         sr.rect(0, topY, w, tabBarH);
 
-        float tabAreaX = sideW + 16f * s;
-        float tabW = (w - tabAreaX - 18f * s) / 4f;
+        float tabAreaX = sideW + 14f * s;
+        float tabW = (w - tabAreaX - 16f * s) / 4f;
         for (int i = 0; i < 4; i++) {
             float tx = tabAreaX + i * tabW;
             float ty = topY + 7f * s;
             modeTabs[i].set(tx + 4f * s, ty, tabW - 8f * s, tabBarH - 14f * s);
             if (i == activeMode) {
-                sr.setColor(0.06f, 0.22f, 0.34f, 0.95f);
-                sr.rect(modeTabs[i].x, modeTabs[i].y, modeTabs[i].width, modeTabs[i].height);
-                sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.70f + 0.30f * pulse);
-                sr.rect(modeTabs[i].x, modeTabs[i].y, modeTabs[i].width, 2f * s);
+                sr.setColor(0.055f, 0.22f, 0.34f, 0.96f);
+                drawChamferFill(modeTabs[i].x, modeTabs[i].y, modeTabs[i].width, modeTabs[i].height, 5f * s);
+                sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.90f);
+                sr.rect(modeTabs[i].x, modeTabs[i].y, modeTabs[i].width, 2.5f * s);
             } else {
-                sr.setColor(0.02f, 0.055f, 0.09f, 0.85f);
-                sr.rect(modeTabs[i].x, modeTabs[i].y, modeTabs[i].width, modeTabs[i].height);
+                sr.setColor(0.018f, 0.050f, 0.084f, 0.88f);
+                drawChamferFill(modeTabs[i].x, modeTabs[i].y, modeTabs[i].width, modeTabs[i].height, 5f * s);
             }
         }
 
@@ -480,15 +509,15 @@ public class LessonNotebookScreen implements Screen {
         sr.line(0, h - topBarH, w, h - topBarH);
         sr.line(0, topY, w, topY);
         sr.setColor(searchFocused ? CYAN_BRIGHT : CYAN_DIM);
-        sr.rect(searchBox.x, searchBox.y, searchBox.width, searchBox.height);
+        drawChamferRect(searchBox.x, searchBox.y, searchBox.width, searchBox.height, 4f * s);
         sr.setColor(CYAN_DIM);
-        sr.rect(12f * s, indexCardY, sideW - 24f * s, indexCardH);
+        drawChamferRect(12f * s, indexCardY, sideW - 24f * s, indexCardH, 5f * s);
         sr.setColor(TEXT_DIM);
         sr.circle(w - 22f * s, 18f * s, 11f * s, 20);
         for (int i = 0; i < 4; i++) {
             Rectangle r = modeTabs[i];
             sr.setColor(i == activeMode ? CYAN_BRIGHT : new Color(0.14f, 0.28f, 0.38f, 0.65f));
-            sr.rect(r.x, r.y, r.width, r.height);
+            drawChamferRect(r.x, r.y, r.width, r.height, 5f * s);
             sr.circle(r.x + 19f * s, r.y + r.height / 2f, 11f * s, 18);
         }
         sr.end();
@@ -505,102 +534,52 @@ public class LessonNotebookScreen implements Screen {
         ScissorStack.calculateScissors(camera, batch.getTransformMatrix(), contentClip, scissors);
         if (ScissorStack.pushScissors(scissors)) {
             fontCode.setColor(CYAN_BRIGHT);
-            fontCode.draw(batch, "-  " + topic.kicker, contentX, curY);
+            fontCode.draw(batch, LENS_LEFT_HEADERS[activeMode], contentX + 14f * s, lensRowY + lensRowH - 12f * s);
+            fontSmall.setColor(TEXT_MUTED);
+            fontSmall.draw(batch, getLensLeftBody(topic), contentX + 14f * s, lensRowY + lensRowH - 30f * s, halfW - 28f * s, Align.left, true);
+
+            fontCode.setColor(CYAN_BRIGHT);
+            fontCode.draw(batch, LENS_RIGHT_HEADERS[activeMode], contentX + halfW + halfGap + 14f * s, lensRowY + lensRowH - 12f * s);
+            fontSmall.setColor(TEXT_MUTED);
+            fontSmall.draw(batch, getLensRightBody(topic), contentX + halfW + halfGap + 14f * s, lensRowY + lensRowH - 30f * s, halfW - 28f * s, Align.left, true);
+
+            fontCode.setColor(AMBER_WARN);
+            fontCode.draw(batch, LENS_BANNER_HEADERS[activeMode], contentX + 16f * s, bannerY + bannerH - 11f * s);
+            fontSmall.setColor(TEXT_MUTED);
+            fontSmall.draw(batch, getLensBannerBody(topic), contentX + 16f * s, bannerY + bannerH - 28f * s, contentW - 32f * s, Align.left, true);
+
+            fontCode.setColor(CYAN_BRIGHT);
+            fontCode.draw(batch, "TACTICAL DEEP DIVE", contentX + 16f * s, deepCardY - 14f * s);
+            fontTitle.getData().setScale(1.25f * s);
+            fontTitle.setColor(WHITE_PURE);
+            fontTitle.draw(batch, "Learn it. Defend it. Apply it.", contentX + 16f * s, deepCardY - 34f * s);
+            fontTitle.getData().setScale(2.15f * s);
+
             fontCode.setColor(TEXT_DIM);
             int displayIndex = filteredTopics.isEmpty() ? 1 : selectedTopicIdx + 1;
-            String counter = String.format("PAGE %02d / %02d", displayIndex, filteredTopics.isEmpty() ? allTopics.size() : filteredTopics.size());
-            drawRightAligned(fontCode, counter, contentX + contentW, curY);
+            String counter = String.format("FIELD GUIDE %02d / %02d", displayIndex, filteredTopics.isEmpty() ? allTopics.size() : filteredTopics.size());
+            drawRightAligned(fontCode, counter, contentX + contentW - 16f * s, deepCardY - 16f * s);
 
-            fontTitle.setColor(WHITE_PURE);
-            fontTitle.draw(batch, topic.title, contentX, curY - 16f * s);
-            fontBody.setColor(TEXT_MUTED);
-            fontBody.draw(batch, topic.subtitle, contentX, curY - 64f * s, contentW * 0.88f, Align.left, true);
-
-            String modeKicker = activeMode == 0
-                ? "YOUNG LEARNER (10+) MODE"
-                : activeMode == 1
-                    ? "CS / IT STUDY MODE"
-                    : activeMode == 2
-                        ? "EDUCATOR (EDU) MODE"
-                        : "STRATEGY GAMER (ST) MODE";
-            String modeHead = activeMode == 0 ? topic.studentHeadline : activeMode == 1 ? topic.conceptHeadline : activeMode == 2 ? topic.teacherHeadline : topic.strategyHeadline;
-            String modeBody = activeMode == 0 ? topic.studentDesc : activeMode == 1 ? topic.conceptDesc : activeMode == 2 ? topic.teacherDesc : topic.strategyDesc;
-
-            fontCode.setColor(CYAN_BRIGHT);
-            fontCode.draw(batch, modeKicker, contentX + 16f * s, modeCardY + modeCardH - 12f * s);
-            fontSubTitle.setColor(WHITE_PURE);
-            fontSubTitle.draw(batch, modeHead, contentX + 16f * s, modeCardY + modeCardH - 30f * s, halfW - 24f * s, Align.left, true);
-            fontCode.setColor(EMERALD_OK);
-            fontCode.draw(batch, "Exam focus: " + topic.visualFormula, contentX + 16f * s, modeCardY + 18f * s);
-            fontBody.setColor(TEXT_MUTED);
-            fontBody.draw(batch, modeBody, contentX + halfW + 10f * s, modeCardY + modeCardH - 22f * s, halfW - 26f * s, Align.left, true);
-
-            fontCode.setColor(RED_ALERT);
-            drawCentered(fontCode, topic.flowLeft, flowX + bxW / 2f, flowY + 20f * s);
-            fontCode.setColor(AMBER_WARN);
-            drawCentered(fontCode, topic.flowMid, flowX + bxW + flowGap + bxW / 2f, flowY + 20f * s);
-            fontCode.setColor(CYAN_BRIGHT);
-            drawCentered(fontCode, topic.flowRight, flowX + 2f * (bxW + flowGap) + bxW / 2f, flowY + 20f * s);
-
-            fontCode.setColor(CYAN_BRIGHT);
-            fontCode.draw(batch, "INTERACTIVE GAME VISUAL", contentX + 16f * s, visualY + visualH - 9f * s);
-            fontSmall.setColor(WHITE_PURE);
-            fontSmall.draw(batch, topic.visualTitle, contentX + 16f * s, visualY + visualH - 23f * s);
-            fontCode.setColor(WHITE_PURE);
-            drawCentered(fontCode, simPlaying ? "|| PAUSE" : "> PLAY", playBtn.x + playBtn.width / 2f, playBtn.y + 16f * s);
-            drawCentered(fontCode, "REPLAY", resetBtn.x + resetBtn.width / 2f, resetBtn.y + 16f * s);
-
-            drawVisualLabels(topic, contentX + 16f * s, visualY + 14f * s, contentW - 32f * s, visualH - 56f * s, s);
-
-            fontCode.setColor(CYAN_BRIGHT);
-            fontCode.draw(batch, topic.cardLeftTitle.toUpperCase(), contentX + 14f * s, infoRowY + infoRowH - 12f * s);
-            fontSmall.setColor(TEXT_MUTED);
-            fontSmall.draw(batch, topic.cardLeftBody, contentX + 14f * s, infoRowY + infoRowH - 30f * s, halfW - 28f * s, Align.left, true);
-
-            fontCode.setColor(EMERALD_OK);
-            fontCode.draw(batch, topic.cardRightTitle.toUpperCase(), contentX + halfW + halfGap + 14f * s, infoRowY + infoRowH - 12f * s);
-            fontSmall.setColor(TEXT_MUTED);
-            fontSmall.draw(batch, topic.cardRightBody, contentX + halfW + halfGap + 14f * s, infoRowY + infoRowH - 30f * s, halfW - 28f * s, Align.left, true);
-
-            String calloutText = activeMode == 0 ? topic.calloutStudent : activeMode == 1 ? topic.calloutConcept : activeMode == 2 ? topic.calloutTeacher : topic.calloutStrategy;
-            fontSmall.setColor(AMBER_WARN);
-            fontSmall.draw(batch, calloutText, contentX + 16f * s, calloutY + calloutH - 14f * s, contentW - 32f * s, Align.left, true);
-
-            fontCode.setColor(CYAN_BRIGHT);
-            fontCode.draw(batch, topic.footLeftTitle.toUpperCase(), contentX + 14f * s, footRowY + footRowH - 12f * s);
-            fontSmall.setColor(TEXT_MUTED);
-            fontSmall.draw(batch, topic.footLeftBody, contentX + 14f * s, footRowY + footRowH - 30f * s, halfW - 28f * s, Align.left, true);
-
-            fontCode.setColor(EMERALD_OK);
-            fontCode.draw(batch, topic.footRightTitle.toUpperCase(), contentX + halfW + halfGap + 14f * s, footRowY + footRowH - 12f * s);
-            fontSmall.setColor(TEXT_MUTED);
-            fontSmall.draw(batch, topic.footRightBody, contentX + halfW + halfGap + 14f * s, footRowY + footRowH - 30f * s, halfW - 28f * s, Align.left, true);
-
-            fontCode.setColor(CYAN_BRIGHT);
-            fontCode.draw(batch, "TACTICAL DEEP DIVE", contentX, tacHeaderY);
-            fontSubTitle.setColor(WHITE_PURE);
-            fontSubTitle.draw(batch, "Learn it. Defend it. Apply it.", contentX + 138f * s, tacHeaderY + 2f * s);
-
-            String[] colHeaders = { "HOW IT WORKS", "HOW TO DEFEND", "APPLY IN THE GAME" };
-            String[][] colBullets = { topic.step1Bullets, topic.step2Bullets, topic.step3Bullets };
+            String[] colHeaders = LENS_COL_HEADERS[activeMode];
             for (int i = 0; i < 3; i++) {
-                float cx = contentX + i * (colW + colGap);
-                fontCode.setColor(i == 0 ? CYAN_BRIGHT : (i == 1 ? AMBER_WARN : EMERALD_OK));
-                fontCode.draw(batch, colHeaders[i], cx + 32f * s, keysY + keysH - 12f * s);
+                float cx = colStartX + i * (colW + colGap);
+                fontCode.setColor(i == 0 ? CYAN_BRIGHT : (i == 1 ? ORANGE_ROUTE : EMERALD_OK));
+                fontCode.draw(batch, colHeaders[i], cx + 10f * s, keysY + keysH - 46f * s);
                 fontSmall.setColor(TEXT_MUTED);
-                for (int b = 0; b < colBullets[i].length; b++) {
-                    float by = keysY + keysH - 68f * s - b * 36f * s;
-                    fontSmall.draw(batch, colBullets[i][b], cx + 18f * s, by + 20f * s, colW - 34f * s, Align.left, true);
+                for (int b = 0; b < 3; b++) {
+                    float by = keysY + keysH - 82f * s - b * 44f * s;
+                    String text = b < colBullets[i].length ? colBullets[i][b] : "";
+                    fontSmall.draw(batch, text, cx + 18f * s, by + 24f * s, colW - 34f * s, Align.left, true);
                 }
             }
 
             fontCode.setColor(AMBER_WARN);
-            fontCode.draw(batch, "SIMULATION EXAMPLE: ", contentX + 12f * s, simBarY + 21f * s);
+            fontCode.draw(batch, "SIMULATION EXAMPLE", contentX + 12f * s, simBarY + 21f * s);
             fontSmall.setColor(WHITE_PURE);
             fontSmall.draw(batch, topic.simExample, contentX + 150f * s, simBarY + 21f * s, contentW - 166f * s, Align.left, true);
 
             fontCode.setColor(EMERALD_OK);
-            fontCode.draw(batch, "PACKETBOT NOTE: ", contentX + 12f * s, tipBarY + 20f * s);
+            fontCode.draw(batch, "PACKETBOT NOTE", contentX + 12f * s, tipBarY + 20f * s);
             fontSmall.setColor(TEXT_MUTED);
             fontSmall.draw(batch, topic.readerTip, contentX + 128f * s, tipBarY + 20f * s, contentW - 142f * s, Align.left, true);
 
@@ -933,160 +912,18 @@ public class LessonNotebookScreen implements Screen {
             drawShield(x + cellW * 9.15f, y + cellH * 1.55f, 15f * s);
         }
         sr.end();
+    }
 
-        sr.begin(ShapeRenderer.ShapeType.Line);
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.05f);
-        float cellW = w / 10f;
-        float cellH = h / 4f;
-        for (float gx = x; gx <= x + w + 1f; gx += cellW) sr.line(gx, y, gx, y + h);
-        for (float gy = y; gy <= y + h + 1f; gy += cellH) sr.line(x, gy, x + w, gy);
-
-        sr.setColor(CYAN_DIM);
-        sr.rect(x, y, w, h);
-
-        if (type == VisualType.COMPLEXITY_CHART) {
-            float baseY = y + 32f * s;
-            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.14f);
-            for (int i = 0; i < 4; i++) {
-                float gy = baseY + i * ((h - 62f * s) / 3f);
-                sr.line(x + 24f * s, gy, x + w - 24f * s, gy);
-            }
-        } else if (type == VisualType.SYSTEM_LAYERS) {
-            float bw = (w - 130f * s) / 4f;
-            float bh = 54f * s;
-            float by = cy - 6f * s;
-            sr.setColor(CYAN_BRIGHT);
-            for (int i = 0; i < 4; i++) {
-                float bx = x + 28f * s + i * (bw + 24f * s);
-                sr.rect(bx, by, bw, bh);
-                if (i < 3) sr.line(bx + bw + 4f * s, by + bh / 2f, bx + bw + 20f * s, by + bh / 2f);
-            }
-            sr.setColor(EMERALD_OK);
-            drawDashedLine(x + 28f * s, y + 36f * s, x + w - 28f * s, y + 36f * s, 6f * s, 4f * s);
-        } else if (type == VisualType.BANDWIDTH_INVARIANTS) {
-            float nodeY = cy + 6f * s;
-            sr.setColor(AMBER_WARN);
-            sr.rect(x + w * 0.36f, nodeY - 22f * s, w * 0.28f, 44f * s);
-            sr.setColor(EMERALD_OK);
-            sr.rect(x + w * 0.74f, nodeY - 18f * s, w * 0.18f, 36f * s);
-        } else if (type == VisualType.RANSOMWARE || type == VisualType.DDOS_FLOOD || type == VisualType.MITM) {
-            float laneY = cy - 4f * s;
-            float laneL = x + w * 0.12f;
-            float laneM = x + w * 0.46f;
-            float laneR = x + w * 0.80f;
-            sr.setColor(RED_ALERT);
-            sr.line(laneL, laneY, laneM, laneY);
-            sr.setColor(CYAN_BRIGHT);
-            sr.line(laneM, laneY, laneR, laneY);
-            for (int i = 0; i < 4; i++) {
-                float dx = MathUtils.lerp(laneL, laneR, i / 3f);
-                sr.setColor(i < 2 ? ORANGE_ROUTE : CYAN_BRIGHT);
-                drawDiamondLine(dx, laneY, 6f * s);
-            }
-            if (type == VisualType.MITM) {
-                sr.setColor(PURPLE_MITM);
-                sr.rect(x + w * 0.44f - 36f * s, laneY - 14f * s, 72f * s, 28f * s);
-            }
-            sr.setColor(RED_ALERT);
-            sr.rect(x + w - 146f * s, y + 18f * s, 132f * s, 20f * s);
-        } else if (type == VisualType.DOUBLY_LINKED) {
-            int count = 5;
-            float bw = Math.min(92f * s, (w - 110f * s) / count);
-            float bh = 46f * s;
-            float gap = 14f * s;
-            float startX = x + (w - (count * bw + (count - 1) * gap)) / 2f;
-            for (int i = 0; i < count; i++) {
-                float bx = startX + i * (bw + gap);
-                float by = cy - bh / 2f + 6f * s;
-                sr.setColor(i == 2 ? AMBER_WARN : CYAN_DIM);
-                sr.rect(bx, by, bw, bh);
-                if (i < count - 1) sr.line(bx + bw + 2f * s, by + bh / 2f, bx + bw + gap - 2f * s, by + bh / 2f);
-            }
-        } else if (type == VisualType.NARY_TREE) {
-            float rx = x + w / 2f;
-            float ry = y + h * 0.78f;
-            float[] mx = { x + w * 0.20f, x + w * 0.50f, x + w * 0.80f };
-            float my = y + h * 0.46f;
-            float ly = y + h * 0.18f;
-            sr.setColor(CYAN_BRIGHT);
-            sr.rect(rx - 28f * s, ry - 20f * s, 56f * s, 40f * s);
-            for (int i = 0; i < 3; i++) {
-                drawDashedLine(rx, ry - 20f * s, mx[i], my + 13f * s, 6f * s, 4f * s);
-                sr.rect(mx[i] - 52f * s, my - 13f * s, 104f * s, 26f * s);
-                drawDashedLine(mx[i], my - 13f * s, x + w * (0.12f + (i * 2) * 0.152f), ly + 11f * s, 5f * s, 4f * s);
-                drawDashedLine(mx[i], my - 13f * s, x + w * (0.12f + (i * 2 + 1) * 0.152f), ly + 11f * s, 5f * s, 4f * s);
-            }
-            sr.setColor(EMERALD_OK);
-            float lw = 78f * s;
-            for (int i = 0; i < 6; i++) {
-                float lx = x + w * (0.12f + i * 0.152f);
-                sr.rect(lx - lw / 2f, ly - 11f * s, lw, 22f * s);
-            }
-        } else if (type == VisualType.TRIE_SEARCH) {
-            float rx = x + w / 2f, ry = y + h * 0.80f;
-            sr.setColor(CYAN_BRIGHT);
-            sr.circle(rx, ry, 18f * s, 20);
-            sr.line(rx, ry - 18f * s, x + w * 0.30f, y + h * 0.50f + 15f * s);
-            sr.line(rx, ry - 18f * s, x + w * 0.70f, y + h * 0.50f + 15f * s);
-            sr.setColor(AMBER_WARN);
-            sr.circle(x + w * 0.30f, y + h * 0.50f, 15f * s, 20);
-            sr.circle(x + w * 0.70f, y + h * 0.50f, 15f * s, 20);
-            sr.circle(x + w * 0.18f, y + h * 0.22f, 14f * s, 20);
-            sr.circle(x + w * 0.42f, y + h * 0.22f, 14f * s, 20);
-            sr.circle(x + w * 0.60f, y + h * 0.22f, 14f * s, 20);
-            sr.circle(x + w * 0.82f, y + h * 0.22f, 14f * s, 20);
-        } else if (type == VisualType.MIN_HEAP) {
-            float rx = x + w / 2f, ry = y + h * 0.76f;
-            float l1 = x + w * 0.32f, r1 = x + w * 0.68f, y1 = y + h * 0.46f, y2 = y + h * 0.20f;
-            sr.setColor(CYAN_BRIGHT);
-            sr.line(rx, ry, l1, y1);
-            sr.line(rx, ry, r1, y1);
-            sr.line(l1, y1, x + w * 0.20f, y2);
-            sr.line(l1, y1, x + w * 0.42f, y2);
-            sr.line(r1, y1, x + w * 0.58f, y2);
-            sr.line(r1, y1, x + w * 0.80f, y2);
-        } else if (type == VisualType.CRYPTO_HASHING) {
-            float inX = x + w * 0.14f;
-            float midX = x + w * 0.46f;
-            float outX = x + w * 0.80f;
-            float rowTop = cy + 28f * s;
-            float rowBot = cy - 28f * s;
-
-            sr.setColor(CYAN_BRIGHT);
-            sr.rect(inX - 48f * s, rowTop - 16f * s, 96f * s, 32f * s);
-            sr.line(inX + 48f * s, rowTop, midX - 44f * s, cy + 6f * s);
-            sr.setColor(ORANGE_ROUTE);
-            sr.rect(inX - 48f * s, rowBot - 16f * s, 96f * s, 32f * s);
-            sr.line(inX + 48f * s, rowBot, midX - 44f * s, cy - 6f * s);
-            sr.setColor(AMBER_WARN);
-            sr.rect(midX - 44f * s, cy - 24f * s, 88f * s, 48f * s);
-            sr.setColor(EMERALD_OK);
-            sr.line(midX + 44f * s, cy + 6f * s, outX - 78f * s, rowTop);
-            sr.rect(outX - 78f * s, rowTop - 16f * s, 156f * s, 32f * s);
-            sr.setColor(RED_ALERT);
-            sr.line(midX + 44f * s, cy - 6f * s, outX - 78f * s, rowBot);
-            sr.rect(outX - 78f * s, rowBot - 16f * s, 156f * s, 32f * s);
-        } else {
-            float[] pxPts = {
-                x + cellW * 0.5f, x + cellW * 2.5f, x + cellW * 2.5f,
-                x + cellW * 4.5f, x + cellW * 4.5f, x + cellW * 6.5f,
-                x + cellW * 6.5f, x + cellW * 8.5f, x + cellW * 9.5f
-            };
-            float[] pyPts = {
-                y + cellH * 2.5f, y + cellH * 2.5f, y + cellH * 0.8f,
-                y + cellH * 0.8f, y + cellH * 2.2f, y + cellH * 2.2f,
-                y + cellH * 0.6f, y + cellH * 0.6f, y + cellH * 1.5f
-            };
-            sr.setColor(ORANGE_ROUTE);
-            for (int i = 0; i < pxPts.length - 1; i++) {
-                drawDashedLine(pxPts[i], pyPts[i], pxPts[i + 1], pyPts[i + 1], 8f * s, 5f * s);
-            }
-            float bx = x + cellW * 4.6f, by = y + cellH * 1.55f;
-            sr.setColor(WHITE_PURE);
-            sr.line(bx - 7f * s, by - 7f * s, bx + 7f * s, by + 7f * s);
-            sr.line(bx - 7f * s, by + 7f * s, bx + 7f * s, by - 7f * s);
-        }
-        sr.end();
+    private void drawHudBrackets(float x, float y, float w, float h, float len, Color color) {
+        sr.setColor(color);
+        sr.line(x, y + h, x + len, y + h);
+        sr.line(x, y + h, x, y + h - len);
+        sr.line(x + w, y + h, x + w - len, y + h);
+        sr.line(x + w, y + h, x + w, y + h - len);
+        sr.line(x, y, x + len, y);
+        sr.line(x, y, x, y + len);
+        sr.line(x + w, y, x + w - len, y);
+        sr.line(x + w, y, x + w, y + len);
     }
 
     private void drawDashedLine(float x1, float y1, float x2, float y2, float dash, float gap) {
