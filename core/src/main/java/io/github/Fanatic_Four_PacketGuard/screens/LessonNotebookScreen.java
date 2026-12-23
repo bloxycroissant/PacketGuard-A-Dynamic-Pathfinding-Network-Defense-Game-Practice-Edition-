@@ -84,12 +84,12 @@ public class LessonNotebookScreen implements Screen {
     private static final Color TEXT_MUTED   = new Color(0.68f, 0.80f, 0.88f, 1f);
     private static final Color TEXT_DIM     = new Color(0.46f, 0.58f, 0.68f, 1f);
 
-    private static final String[] MODE_CODES = { "18+", "CS", "EDU", "STR" };
+    private static final String[] MODE_CODES = { "10+", "CS", "EDU", "ST" };
     private static final String[] MODE_LABELS = {
-        "YOUNG LEARNER", "CS / IT STUDENT", "TEACHER", "STRATEGY PLAYER"
+        "YOUNG LEARNER", "CS / IT STUDENT", "EDUCATOR", "STRATEGY GAMER"
     };
     private static final String[] MODE_SUBS = {
-        "Visual explanations", "Theory & implementation", "Live demonstration", "Tactical optimization"
+        "Ages 10+ visual play", "Graphs, heaps & hashing", "Live lectures & step mode", "Replayability & detours"
     };
 
     public LessonNotebookScreen(Game game) {
@@ -516,7 +516,13 @@ public class LessonNotebookScreen implements Screen {
             fontBody.setColor(TEXT_MUTED);
             fontBody.draw(batch, topic.subtitle, contentX, curY - 64f * s, contentW * 0.88f, Align.left, true);
 
-            String modeKicker = activeMode == 0 ? "YOUNG LEARNER MODE" : activeMode == 1 ? "CS / IT STUDY MODE" : activeMode == 2 ? "INSTRUCTOR MODE" : "STRATEGY MODE";
+            String modeKicker = activeMode == 0
+                ? "YOUNG LEARNER (10+) MODE"
+                : activeMode == 1
+                    ? "CS / IT STUDY MODE"
+                    : activeMode == 2
+                        ? "EDUCATOR (EDU) MODE"
+                        : "STRATEGY GAMER (ST) MODE";
             String modeHead = activeMode == 0 ? topic.studentHeadline : activeMode == 1 ? topic.conceptHeadline : activeMode == 2 ? topic.teacherHeadline : topic.strategyHeadline;
             String modeBody = activeMode == 0 ? topic.studentDesc : activeMode == 1 ? topic.conceptDesc : activeMode == 2 ? topic.teacherDesc : topic.strategyDesc;
 
@@ -868,6 +874,24 @@ public class LessonNotebookScreen implements Screen {
             drawDiamondFilled(x + w * 0.42f, y2, 10f * s);
             drawDiamondFilled(x + w * 0.58f, y2, 10f * s);
             drawDiamondFilled(x + w * 0.80f, y2, 10f * s);
+        } else if (type == VisualType.CRYPTO_HASHING) {
+            float inX = x + w * 0.14f;
+            float midX = x + w * 0.46f;
+            float outX = x + w * 0.80f;
+            float rowTop = cy + 28f * s;
+            float rowBot = cy - 28f * s;
+
+            sr.setColor(0.025f, 0.088f, 0.140f, 0.95f);
+            sr.rect(inX - 48f * s, rowTop - 16f * s, 96f * s, 32f * s);
+            sr.rect(inX - 48f * s, rowBot - 16f * s, 96f * s, 32f * s);
+
+            sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.18f + 0.10f * pulse);
+            sr.rect(midX - 44f * s, cy - 24f * s, 88f * s, 48f * s);
+
+            sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.18f);
+            sr.rect(outX - 78f * s, rowTop - 16f * s, 156f * s, 32f * s);
+            sr.setColor(RED_ALERT.r, RED_ALERT.g, RED_ALERT.b, 0.22f + 0.10f * pulse);
+            sr.rect(outX - 78f * s, rowBot - 16f * s, 156f * s, 32f * s);
         } else {
             float cellW = w / 10f;
             float cellH = h / 4f;
@@ -1021,6 +1045,27 @@ public class LessonNotebookScreen implements Screen {
             sr.line(l1, y1, x + w * 0.42f, y2);
             sr.line(r1, y1, x + w * 0.58f, y2);
             sr.line(r1, y1, x + w * 0.80f, y2);
+        } else if (type == VisualType.CRYPTO_HASHING) {
+            float inX = x + w * 0.14f;
+            float midX = x + w * 0.46f;
+            float outX = x + w * 0.80f;
+            float rowTop = cy + 28f * s;
+            float rowBot = cy - 28f * s;
+
+            sr.setColor(CYAN_BRIGHT);
+            sr.rect(inX - 48f * s, rowTop - 16f * s, 96f * s, 32f * s);
+            sr.line(inX + 48f * s, rowTop, midX - 44f * s, cy + 6f * s);
+            sr.setColor(ORANGE_ROUTE);
+            sr.rect(inX - 48f * s, rowBot - 16f * s, 96f * s, 32f * s);
+            sr.line(inX + 48f * s, rowBot, midX - 44f * s, cy - 6f * s);
+            sr.setColor(AMBER_WARN);
+            sr.rect(midX - 44f * s, cy - 24f * s, 88f * s, 48f * s);
+            sr.setColor(EMERALD_OK);
+            sr.line(midX + 44f * s, cy + 6f * s, outX - 78f * s, rowTop);
+            sr.rect(outX - 78f * s, rowTop - 16f * s, 156f * s, 32f * s);
+            sr.setColor(RED_ALERT);
+            sr.line(midX + 44f * s, cy - 6f * s, outX - 78f * s, rowBot);
+            sr.rect(outX - 78f * s, rowBot - 16f * s, 156f * s, 32f * s);
         } else {
             float[] pxPts = {
                 x + cellW * 0.5f, x + cellW * 2.5f, x + cellW * 2.5f,
@@ -1131,6 +1176,23 @@ public class LessonNotebookScreen implements Screen {
             fontCode.setColor(CYAN_BRIGHT);
             drawCentered(fontCode, "CHILD [9]", x + w * 0.32f, y + h * 0.46f + 20f * s);
             drawCentered(fontCode, "CHILD [11]", x + w * 0.68f, y + h * 0.46f + 20f * s);
+        } else if (type == VisualType.CRYPTO_HASHING) {
+            float inX = x + w * 0.14f;
+            float midX = x + w * 0.46f;
+            float outX = x + w * 0.80f;
+            float rowTop = cy + 28f * s;
+            float rowBot = cy - 28f * s;
+
+            fontCode.setColor(WHITE_PURE);
+            drawCentered(fontCode, "COST: 150", inX, rowTop + 4f * s);
+            fontCode.setColor(ORANGE_ROUTE);
+            drawCentered(fontCode, "COST: -150", inX, rowBot + 4f * s);
+            fontCode.setColor(AMBER_WARN);
+            drawCentered(fontCode, "SHA-256", midX, cy + 4f * s);
+            fontCode.setColor(EMERALD_OK);
+            drawCentered(fontCode, "a94f...c81e  VALID", outX, rowTop + 4f * s);
+            fontCode.setColor(RED_ALERT);
+            drawCentered(fontCode, "3b1c...7f02  TAMPER", outX, rowBot + 4f * s);
         } else {
             float cellW = w / 10f;
             float cellH = h / 4f;
