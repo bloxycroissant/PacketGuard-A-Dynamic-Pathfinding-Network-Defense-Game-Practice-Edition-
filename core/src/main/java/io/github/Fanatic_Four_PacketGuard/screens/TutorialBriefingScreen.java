@@ -490,7 +490,7 @@ public class TutorialBriefingScreen implements Screen {
         // Crisp cyan square bullet markers (replaces missing '•' glyph boxes)
         sr.setColor(CYAN_BRIGHT);
         for (int i = 0; i < STEP_BULLETS[currentStep].length; i++) {
-            float by = descBoxY + descBoxH - 90f * uiScale - i * 16f * uiScale;
+            float by = descBoxY + descBoxH - 98f * uiScale - i * 16f * uiScale;
             sr.rect(descBoxX + 15f * uiScale, by, 4f * uiScale, 4f * uiScale);
         }
 
@@ -612,7 +612,7 @@ public class TutorialBriefingScreen implements Screen {
         drawFramedCircuitLabels(frameX, frameY, frameW, frameH, uiScale);
 
         if (pingTexture != null) {
-            float ps = 56f * uiScale;
+            float ps = 66f * uiScale;
             batch.draw(pingTexture, botAvatarX - ps / 2f, botAvatarY - ps / 2f, ps, ps);
         }
 
@@ -658,7 +658,7 @@ public class TutorialBriefingScreen implements Screen {
 
         for (int i = 0; i < STEP_BULLETS[currentStep].length; i++) {
             fontSmall.setColor(WHITE_PURE);
-            fontSmall.draw(batch, STEP_BULLETS[currentStep][i], descBoxX + 26f * uiScale, descBoxY + descBoxH - 83f * uiScale - i * 16f * uiScale);
+            fontSmall.draw(batch, STEP_BULLETS[currentStep][i], descBoxX + 26f * uiScale, descBoxY + descBoxH - 91f * uiScale - i * 16f * uiScale);
         }
 
         fontCode.setColor(CYAN_BRIGHT);
@@ -970,6 +970,24 @@ public class TutorialBriefingScreen implements Screen {
                 h * 0.40f, 250f * s, PURPLE_NODE, 0.10f);
         drawBackdropGlow(w * 0.56f, h * 0.10f, 260f * s, ORANGE_ROUTE, 0.065f);
         sr.end();
+
+        sr.begin(ShapeRenderer.ShapeType.Line);
+        float traceAlpha = 0.12f + 0.025f * MathUtils.sin(elapsed * 1.5f);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, traceAlpha);
+        drawBackdropTrace(w * 0.015f, h * 0.30f, 46f * s, 0.11f * h, 0.06f * w);
+        drawBackdropTrace(w * 0.985f, h * 0.76f, -44f * s, -0.12f * h, -0.06f * w);
+        sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, traceAlpha * 0.72f);
+        drawBackdropTrace(w * 0.90f, h * 0.06f, 34f * s, 0.09f * h, 0.055f * w);
+        sr.end();
+
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        float pulse = 3f * s + MathUtils.sin(elapsed * 2f) * 1.2f * s;
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.30f);
+        sr.circle(w * 0.015f + 46f * s, h * 0.30f, pulse, 12);
+        sr.circle(w * 0.985f - 44f * s, h * 0.76f - 0.12f * h, pulse, 12);
+        sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.26f);
+        sr.circle(w * 0.90f + 34f * s, h * 0.06f + 0.09f * h, pulse, 12);
+        sr.end();
     }
 
     private void drawBackdropGlow(float x, float y, float radius, Color color, float intensity) {
@@ -978,6 +996,13 @@ public class TutorialBriefingScreen implements Screen {
             sr.setColor(color.r, color.g, color.b, intensity * (1.02f - t) * 0.40f);
             sr.circle(x, y, radius * t, 28);
         }
+    }
+
+    private void drawBackdropTrace(float x, float y, float elbow, float rise, float run) {
+        sr.line(x, y, x + elbow, y);
+        sr.line(x + elbow, y, x + elbow, y + rise);
+        sr.line(x + elbow, y + rise, x + elbow + run, y + rise);
+        sr.line(x + elbow + run, y + rise, x + elbow + run, y + rise + 18f);
     }
 
     private void drawChamferFill(float x, float y, float w, float h, float cut) {

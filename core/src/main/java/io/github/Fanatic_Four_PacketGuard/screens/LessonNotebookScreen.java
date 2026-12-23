@@ -42,8 +42,10 @@ public class LessonNotebookScreen implements Screen {
 
     private BitmapFont fontHeader, fontTitle, fontSubTitle, fontBody, fontSmall, fontCode, fontTab;
     private Texture logoTexture;
+    private Texture pingTexture;
 
     private static final String LOGO_PATH = "PacketGuardAssets/Logo & Assets/PacketGuard Logo.png";
+    private static final String PING_PATH = "PacketGuardAssets/Logo & Assets/Ping the PacketBot.png";
     private static final String FONT_TITLE_PATH = "PacketGuardAssets/PacketGuard Fonts/AGENCYR.TTF";
     private static final String FONT_UI_PATH = "PacketGuardAssets/PacketGuard Fonts/BAHNSCHRIFT.TTF";
     private boolean hasTitleTtf;
@@ -167,6 +169,10 @@ public class LessonNotebookScreen implements Screen {
         if (Gdx.files.internal(LOGO_PATH).exists()) {
             logoTexture = new Texture(Gdx.files.internal(LOGO_PATH), true);
             logoTexture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
+        }
+        if (Gdx.files.internal(PING_PATH).exists()) {
+            pingTexture = new Texture(Gdx.files.internal(PING_PATH), true);
+            pingTexture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
         }
 
         Gdx.input.setInputProcessor(new InputAdapter() {
@@ -655,12 +661,12 @@ public class LessonNotebookScreen implements Screen {
         if (ScissorStack.pushScissors(scissors)) {
             fontCode.setColor(CYAN_BRIGHT);
             fontCode.draw(batch, topic.kicker.toUpperCase(), contentX + 2f * s, introTopY - 10f * s);
-            fontTitle.getData().setScale((hasTitleTtf ? 0.5f : 1f) * 1.75f * s);
+            fontTitle.getData().setScale((hasTitleTtf ? 0.5f : 1f) * 1.65f * s);
             fontTitle.setColor(WHITE_PURE);
             fontTitle.draw(batch, topic.title, contentX + 2f * s, introTopY - 34f * s);
             fontTitle.getData().setScale((hasTitleTtf ? 0.5f : 1f) * 2.15f * s);
             fontSmall.setColor(TEXT_MUTED);
-            fontSmall.draw(batch, topic.subtitle, contentX + 2f * s, introTopY - 64f * s,
+            fontSmall.draw(batch, topic.subtitle, contentX + 2f * s, introTopY - 62f * s,
                     contentW - 4f * s, Align.left, true);
 
             fontCode.setColor(CYAN_BRIGHT);
@@ -811,6 +817,10 @@ public class LessonNotebookScreen implements Screen {
         fontCode.setColor(TEXT_MUTED);
         fontCode.draw(batch, "Trie  ->  O(L) lookup", 20f * s, indexCardY + 34f * s);
         fontCode.draw(batch, "HashMap  ->  O(1) access", 20f * s, indexCardY + 18f * s);
+        if (pingTexture != null) {
+            float mascotSize = 26f * s;
+            batch.draw(pingTexture, sideW - 42f * s, indexCardY + 4f * s, mascotSize, mascotSize);
+        }
 
         if (logoTexture != null) {
             float ls = 26f * s;
@@ -1593,6 +1603,31 @@ public class LessonNotebookScreen implements Screen {
                 250f * s, PURPLE_MITM, 0.10f);
         drawBackdropGlow(w * 0.52f, h * 0.08f, 280f * s, EMERALD_OK, 0.075f);
         sr.end();
+
+        sr.begin(ShapeRenderer.ShapeType.Line);
+        float traceAlpha = 0.10f + 0.025f * MathUtils.sin(elapsed * 1.4f);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, traceAlpha);
+        drawCircuitTrace(w * 0.018f, h * 0.34f, 42f * s, 0.12f * h, 0.055f * w);
+        drawCircuitTrace(w * 0.982f, h * 0.72f, -38f * s, -0.10f * h, -0.06f * w);
+        sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, traceAlpha * 0.72f);
+        drawCircuitTrace(w * 0.91f, h * 0.04f, 32f * s, 0.08f * h, 0.05f * w);
+        sr.end();
+
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        float pulse = 3f * s + MathUtils.sin(elapsed * 2.2f) * 1.2f * s;
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.28f);
+        sr.circle(w * 0.018f + 42f * s, h * 0.34f, pulse, 12);
+        sr.circle(w * 0.982f - 38f * s, h * 0.72f - 0.10f * h, pulse, 12);
+        sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.24f);
+        sr.circle(w * 0.91f + 32f * s, h * 0.04f + 0.08f * h, pulse, 12);
+        sr.end();
+    }
+
+    private void drawCircuitTrace(float x, float y, float elbow, float rise, float run) {
+        sr.line(x, y, x + elbow, y);
+        sr.line(x + elbow, y, x + elbow, y + rise);
+        sr.line(x + elbow, y + rise, x + elbow + run, y + rise);
+        sr.line(x + elbow + run, y + rise, x + elbow + run, y + rise + 18f);
     }
 
     private void drawBackdropGlow(float x, float y, float radius, Color color, float intensity) {
@@ -1654,5 +1689,6 @@ public class LessonNotebookScreen implements Screen {
         fontCode.dispose();
         fontTab.dispose();
         if (logoTexture != null) logoTexture.dispose();
+        if (pingTexture != null) pingTexture.dispose();
     }
 }
