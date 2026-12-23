@@ -44,6 +44,7 @@ public class TutorialBriefingScreen implements Screen {
     private float elapsed = 0f;
     private int currentStep = 0; // 0..3
     private int selectedNodeCard = 0;
+    private float stepTransition = 0f;
     private final Vector2 mousePos = new Vector2();
 
     // Attacker Simulation State
@@ -232,6 +233,13 @@ public class TutorialBriefingScreen implements Screen {
         simStatus = autoRun ? "ACTIVE ATTACK : MALWARE INBOUND" : "SIMULATION PAUSED : READY";
     }
 
+    private void selectStep(int step) {
+        currentStep = MathUtils.clamp(step, 0, 3);
+        selectedNodeCard = 0;
+        resetSimulation(true);
+        stepTransition = 0f;
+    }
+
     private String getPingDialogue() {
         if (!simRunning && threatIntegrity <= 0f) {
             return "Awesome! Threat neutralized before reaching the Server Core!";
@@ -248,6 +256,7 @@ public class TutorialBriefingScreen implements Screen {
     @Override
     public void render(float delta) {
         elapsed += delta;
+        stepTransition = Math.min(1f, stepTransition + delta * 4f);
         if (towerPulse > 0f) towerPulse = Math.max(0f, towerPulse - delta * 2.5f);
 
         if (simRunning) {
@@ -288,14 +297,10 @@ public class TutorialBriefingScreen implements Screen {
             return;
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.RIGHT) && currentStep < 3) {
-            currentStep++;
-            selectedNodeCard = 0;
-            resetSimulation(true);
+            selectStep(currentStep + 1);
         }
         if (Gdx.input.isKeyJustPressed(Input.Keys.LEFT) && currentStep > 0) {
-            currentStep--;
-            selectedNodeCard = 0;
-            resetSimulation(true);
+            selectStep(currentStep - 1);
         }
 
         mousePos.set(Gdx.input.getX(), Gdx.input.getY());
@@ -308,6 +313,7 @@ public class TutorialBriefingScreen implements Screen {
 
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
+        drawAtmosphericBackdrop(w, h, uiScale);
 
         float topBarH = 44f * uiScale;
         float botBarH = 28f * uiScale;
@@ -446,7 +452,7 @@ public class TutorialBriefingScreen implements Screen {
         // 5. RIGHT SIDE: Chamfered Tutorial Briefing Card
         float pW = Math.min(w * 0.40f, 496f * uiScale);
         float pH = 428f * uiScale;
-        float pX = w - pW - 28f * uiScale;
+        float pX = w - pW - 28f * uiScale + (1f - stepTransition) * 18f * uiScale;
         float pY = (h - topBarH + botBarH) / 2f - pH / 2f;
         float pCut = 14f * uiScale;
 
@@ -687,14 +693,10 @@ public class TutorialBriefingScreen implements Screen {
             if (backToCmdBounds.contains(mousePos.x, mousePos.y) || archiveBtnBounds.contains(mousePos.x, mousePos.y)) {
                 goBackToMenu();
             } else if (prevBtnBounds.contains(mousePos.x, mousePos.y) && currentStep > 0) {
-                currentStep--;
-                selectedNodeCard = 0;
-                resetSimulation(true);
+                selectStep(currentStep - 1);
             } else if (nextBtnBounds.contains(mousePos.x, mousePos.y)) {
                 if (currentStep < 3) {
-                    currentStep++;
-                    selectedNodeCard = 0;
-                    resetSimulation(true);
+                    selectStep(currentStep + 1);
                 } else {
                     goBackToMenu();
                 }
@@ -705,9 +707,7 @@ public class TutorialBriefingScreen implements Screen {
             } else {
                 for (int i = 0; i < 4; i++) {
                     if (tabBounds[i].contains(mousePos.x, mousePos.y)) {
-                        currentStep = i;
-                        selectedNodeCard = 0;
-                        resetSimulation(true);
+                        selectStep(i);
                     }
                 }
                 for (int i = 0; i < 2; i++) {
@@ -735,6 +735,11 @@ public class TutorialBriefingScreen implements Screen {
         sr.begin(ShapeRenderer.ShapeType.Filled);
         sr.setColor(0.012f, 0.036f, 0.060f, 0.78f);
         sr.rect(fx, fy, fw, fh);
+        float scanX = fx + ((elapsed * 92f * s) % fw);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.035f);
+        sr.rect(scanX - 18f * s, fy, 36f * s, fh);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.24f);
+        sr.rect(scanX, fy, 1.5f * s, fh);
 
         float banW = 248f * s;
         float banH = 26f * s;
@@ -833,6 +838,12 @@ public class TutorialBriefingScreen implements Screen {
 
         sr.setColor(ORANGE_ROUTE.r, ORANGE_ROUTE.g, ORANGE_ROUTE.b, 0.22f);
         sr.circle(x, y, 16f * s, 16);
+        for (int i = 0; i < 3; i++) {
+            float angle = elapsed * 3.2f + phase + i * MathUtils.PI2 / 3f;
+            float orbit = (12f + 2f * MathUtils.sin(elapsed * 4f + i)) * s;
+            sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, 0.65f - i * 0.14f);
+            sr.circle(x + MathUtils.cos(angle) * orbit, y + MathUtils.sin(angle) * orbit, 1.8f * s, 8);
+        }
 
         sr.setColor(ORANGE_ROUTE);
         float[][] leftLegs = {
@@ -937,6 +948,36 @@ public class TutorialBriefingScreen implements Screen {
     private void goBackToMenu() {
         game.setScreen(new MenuScreen(game));
         dispose();
+    }
+
+    private void drawAtmosphericBackdrop(float w, float h, float s) {
+        sr.begin(ShapeRenderer.ShapeType.Filled);
+        int bands = 40;
+        for (int i = 0; i < bands; i++) {
+            float t = i / (float) (bands - 1);
+            sr.setColor(
+                    MathUtils.lerp(0.010f, 0.020f, t),
+                    MathUtils.lerp(0.024f, 0.070f, t),
+                    MathUtils.lerp(0.046f, 0.098f, t),
+                    1f);
+            float x = w * i / bands;
+            sr.rect(x, 0f, w / bands + 1f, h);
+        }
+
+        drawBackdropGlow(w * 0.78f, h * 0.62f + MathUtils.sin(elapsed * 0.20f) * 12f * s,
+                300f * s, CYAN_BRIGHT, 0.055f);
+        drawBackdropGlow(w * 0.18f + MathUtils.cos(elapsed * 0.17f) * 12f * s,
+                h * 0.40f, 230f * s, PURPLE_NODE, 0.034f);
+        drawBackdropGlow(w * 0.56f, h * 0.10f, 220f * s, ORANGE_ROUTE, 0.018f);
+        sr.end();
+    }
+
+    private void drawBackdropGlow(float x, float y, float radius, Color color, float intensity) {
+        for (int i = 9; i >= 1; i--) {
+            float t = i / 9f;
+            sr.setColor(color.r, color.g, color.b, intensity * (1.02f - t) * 0.36f);
+            sr.circle(x, y, radius * t, 28);
+        }
     }
 
     private void drawChamferFill(float x, float y, float w, float h, float cut) {
