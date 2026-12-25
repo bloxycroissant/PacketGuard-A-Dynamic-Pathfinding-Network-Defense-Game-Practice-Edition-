@@ -772,7 +772,6 @@ public class MenuScreen implements Screen {
         drawRightAligned(fontMicro, "NETWORK ONLINE", w - 42f * uiScale, hy);
         fontSmall.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, introAlpha);
         drawCentered(fontSmall, "?", helpX, helpY + 5f * uiScale);
-.\gradlew.bat lwjgl3:run
         batch.end();
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
