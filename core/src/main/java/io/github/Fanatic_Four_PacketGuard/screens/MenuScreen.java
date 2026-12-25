@@ -33,7 +33,7 @@ public class MenuScreen implements Screen {
 
     private Texture logoTexture;
     private Texture ffLogoTexture;
-    private static final String LOGO_PATH       = "PacketGuardAssets/Logo & Assets/PacketGuard Logo.jpeg";
+    private static final String LOGO_PATH       = "PacketGuardAssets/Logo & Assets/PacketGuard Logo.png";
     private static final String FF_LOGO_PATH    = "PacketGuardAssets/Logo & Assets/Fanatic Four Logo.jpg";
     private static final String FONT_TITLE_PATH = "PacketGuardAssets/PacketGuard Fonts/AGENCYB.TTF";
     private static final String FONT_HERO_PATH  = "PacketGuardAssets/PacketGuard Fonts/ARIALBI.TTF";
@@ -456,7 +456,7 @@ public class MenuScreen implements Screen {
         }
 
         // 5. Hero Logo Glow, Radar Sweep & Open Curved Arcs
-        float heroCx = w * (compactLayout ? 0.79f : 0.705f);
+        float heroCx = w * (compactLayout ? 0.79f : 0.72f);
         float logoY = h * (compactLayout ? 0.58f : 0.555f) + MathUtils.sin(elapsed * 1.9f) * 3.0f * uiScale;
         float orbitR = (compactLayout ? 142f : 230f) * uiScale;
         sr.begin(ShapeRenderer.ShapeType.Filled);
@@ -494,10 +494,35 @@ public class MenuScreen implements Screen {
         sr.end();
 
         // 6. Slim studio header, matching the reference's left brand lockup
-        float headerH = 48f * uiScale;
+        float headerH = Math.max(58f * uiScale, 52f);
+        float studioStartX = w * (compactLayout ? 0.06f : 0.12f);
+        float studioLogoSize = Math.min(headerH - 8f * uiScale, Math.max(44f * uiScale, 30f));
+        float studioGap = 10f * uiScale;
+        float studioMaxW = Math.min(w * (compactLayout ? 0.56f : 0.46f), 340f * uiScale);
+        float studioFontScale = Math.max(0.90f, uiScale);
+        fontBadge.getData().setScale(studioFontScale);
+        layout.setText(fontBadge, "FANATIC FOUR");
+        float studioTextMaxW = Math.max(1f, studioMaxW - studioLogoSize - studioGap - 24f * uiScale);
+        if (layout.width > studioTextMaxW) {
+            studioFontScale *= studioTextMaxW / layout.width;
+            fontBadge.getData().setScale(studioFontScale);
+            layout.setText(fontBadge, "FANATIC FOUR");
+        }
+        float studioTitleW = layout.width;
+        float studioPanelX = Math.max(6f * uiScale, studioStartX - 8f * uiScale);
+        float studioPanelW = Math.min(studioMaxW, studioLogoSize + studioGap + studioTitleW + 24f * uiScale);
+        float studioPanelY = h - headerH + 4f * uiScale;
+        float studioPanelH = headerH - 8f * uiScale;
+        float studioTitleY = h - headerH * 0.36f;
+        float studioGamesY = studioTitleY - headerH * 0.36f;
+
         sr.begin(ShapeRenderer.ShapeType.Filled);
-        sr.setColor(0.008f, 0.018f, 0.052f, 0.72f * introAlpha);
+        sr.setColor(0.008f, 0.018f, 0.052f, 0.94f * introAlpha);
         sr.rect(0f, h - headerH, w, headerH);
+        sr.setColor(0.018f, 0.060f, 0.105f, 0.98f * introAlpha);
+        sr.rect(studioPanelX, studioPanelY, studioPanelW, studioPanelH);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.90f * introAlpha);
+        sr.rect(studioPanelX, studioPanelY, 3f * uiScale, studioPanelH);
         sr.end();
 
         sr.begin(ShapeRenderer.ShapeType.Line);
@@ -542,6 +567,9 @@ public class MenuScreen implements Screen {
         float rowStep = rowH + rowGap;
         float menuX = w * (compactLayout ? 0.06f : 0.12f);
         float menuTopY = h * 0.56f;
+        float protocolPanelW = Math.min(menuW, Math.max(180f, 205f * uiScale));
+        float protocolPanelH = Math.max(40f * uiScale, 34f);
+        float protocolPanelY = menuTopY + 4f * uiScale;
 
         for (int i = 0; i < MENU_ITEMS.length; i++) {
             float ry = menuTopY - (i + 1) * rowStep + rowGap;
@@ -554,6 +582,10 @@ public class MenuScreen implements Screen {
         highlightY = menuTopY - (selectedIndex + 1) * rowStep + rowGap;
 
         sr.begin(ShapeRenderer.ShapeType.Filled);
+        sr.setColor(0.018f, 0.060f, 0.105f, 0.96f * introAlpha);
+        sr.rect(menuX, protocolPanelY, protocolPanelW, protocolPanelH);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.95f * introAlpha);
+        sr.rect(menuX, protocolPanelY, 3f * uiScale, protocolPanelH);
         for (int i = 0; i < MENU_ITEMS.length; i++) {
             float rowY = menuTopY - (i + 1) * rowStep + rowGap;
             boolean active = i == selectedIndex;
@@ -616,30 +648,27 @@ public class MenuScreen implements Screen {
 
         // Top Header: Fanatic Four logo and studio name
         if (ffLogoTexture != null) {
-            float ffSize = (compactLayout ? 24f : 28f) * uiScale;
-            float startX = w * (compactLayout ? 0.06f : 0.12f);
-            float ffY = h - headerH / 2f - ffSize / 2f;
-
+            float ffY = h - headerH / 2f - studioLogoSize / 2f;
             batch.setColor(1f, 1f, 1f, introAlpha);
-            batch.draw(ffLogoTexture, startX, ffY, ffSize, ffSize);
+            batch.draw(ffLogoTexture, studioStartX, ffY, studioLogoSize, studioLogoSize);
             batch.setColor(Color.WHITE);
-
-            float textX = startX + ffSize + 10f * uiScale;
-            fontBadge.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, introAlpha);
-            fontBadge.draw(batch, "FANATIC FOUR", textX, h - 16f * uiScale);
-            layout.setText(fontBadge, "FANATIC FOUR");
-            fontMicro.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, introAlpha);
-            fontMicro.draw(batch, "GAMES", textX + (layout.width / 2f) - 11f * uiScale, h - 31f * uiScale);
-        } else {
-            fontBadge.draw(batch, "FANATIC FOUR", w * (compactLayout ? 0.06f : 0.12f), h - 16f * uiScale);
-            fontMicro.draw(batch, "GAMES", w * (compactLayout ? 0.06f : 0.12f) + 26f * uiScale, h - 31f * uiScale);
         }
+        float studioTextX = studioStartX + studioLogoSize + studioGap;
+        fontBadge.getData().setScale(studioFontScale);
+        fontBadge.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, introAlpha);
+        fontBadge.draw(batch, "FANATIC FOUR", studioTextX, studioTitleY);
+        float defaultSmallScale = hasUiTtf ? uiScale : 0.75f * uiScale;
+        fontSmall.getData().setScale(Math.max(0.90f, uiScale));
+        fontSmall.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, introAlpha);
+        layout.setText(fontSmall, "GAMES");
+        fontSmall.draw(batch, "GAMES", studioTextX + (studioTitleW - layout.width) / 2f, studioGamesY);
+        fontSmall.getData().setScale(defaultSmallScale);
 
         // Big Hero Logo
         if (logoTexture != null) {
             float logoSize = compactLayout
                     ? Math.min(390f * uiScale, Math.min(w * 0.34f, h * 0.62f))
-                    : Math.min(650f * uiScale, Math.min(w * 0.46f, h * 0.88f));
+                    : Math.min(650f * uiScale, Math.min(w * 0.40f, h * 0.82f));
             batch.setColor(1f, 1f, 1f, introAlpha);
             batch.draw(logoTexture, heroCx - logoSize / 2f, logoY - logoSize / 2f, logoSize, logoSize);
             batch.setColor(Color.WHITE);
@@ -666,9 +695,22 @@ public class MenuScreen implements Screen {
         fontSub.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.90f * introAlpha);
         fontSub.draw(batch, "Route the threat. Defend the core.", leftContentX, h * 0.69f);
 
-        fontMicro.setColor(TEXT_MUTED.r, TEXT_MUTED.g, TEXT_MUTED.b, introAlpha);
-        fontMicro.draw(batch, "SELECT PROTOCOL", leftContentX, menuTopY + 22f * uiScale);
+        float protocolLabelScale = Math.max(0.82f, uiScale);
+        fontBadge.getData().setScale(protocolLabelScale);
+        layout.setText(fontBadge, "SELECT PROTOCOL");
+        float protocolTextMaxW = Math.max(1f, protocolPanelW - 22f * uiScale);
+        if (layout.width > protocolTextMaxW) {
+            protocolLabelScale *= protocolTextMaxW / layout.width;
+            fontBadge.getData().setScale(protocolLabelScale);
+        }
+        fontBadge.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, introAlpha);
+        fontBadge.draw(batch, "SELECT PROTOCOL", menuX + 12f * uiScale,
+                protocolPanelY + protocolPanelH * 0.55f);
+        fontBadge.getData().setScale(studioFontScale);
 
+        float defaultMenuScale = hasTitleTtf ? uiScale : 1.3f * uiScale;
+        float descriptionScale = Math.max(0.82f, uiScale);
+        fontSmall.getData().setScale(descriptionScale);
         for (int i = 0; i < MENU_ITEMS.length; i++) {
             boolean active = (i == selectedIndex);
             float ry = menuTopY - (i + 1) * rowStep + rowGap;
@@ -678,16 +720,30 @@ public class MenuScreen implements Screen {
             fontMenuNum.setColor(active ? new Color(0.05f, 0.11f, 0.12f, 1f) : TEXT_DIM);
             fontMenuNum.draw(batch, String.format("%02d", i + 1), menuX + 10f * uiScale, ry + rowH * 0.56f);
 
+            fontMenu.getData().setScale(defaultMenuScale);
+            layout.setText(fontMenu, MENU_ITEMS[i]);
+            float titleMaxW = Math.max(1f, menuW - 80f * uiScale);
+            if (layout.width > titleMaxW) {
+                fontMenu.getData().setScale(defaultMenuScale * titleMaxW / layout.width);
+            }
             fontMenu.setColor(active ? new Color(0.04f, 0.07f, 0.08f, introAlpha) : new Color(0.72f, 0.82f, 0.90f, introAlpha));
             fontMenu.draw(batch, MENU_ITEMS[i], menuX + 42f * uiScale, titleY);
 
-            fontMicro.setColor(active ? new Color(0.10f, 0.24f, 0.17f, introAlpha) : TEXT_MUTED);
-            fontMicro.draw(batch, MENU_DESCRIPTIONS[i], menuX + 42f * uiScale, descY);
+            fontSmall.getData().setScale(descriptionScale);
+            layout.setText(fontSmall, MENU_DESCRIPTIONS[i]);
+            float descriptionMaxW = Math.max(1f, menuW - 82f * uiScale);
+            if (layout.width > descriptionMaxW) {
+                fontSmall.getData().setScale(descriptionScale * descriptionMaxW / layout.width);
+            }
+            fontSmall.setColor(active ? new Color(0.10f, 0.24f, 0.17f, introAlpha) : TEXT_MUTED);
+            fontSmall.draw(batch, MENU_DESCRIPTIONS[i], menuX + 42f * uiScale, descY);
 
             float chevronOffset = active ? MathUtils.sin(elapsed * 6f) * 3f * uiScale : 0f;
+            fontMenu.getData().setScale(defaultMenuScale);
             fontMenu.setColor(active ? new Color(0.04f, 0.07f, 0.08f, introAlpha) : TEXT_DIM);
             fontMenu.draw(batch, ">", menuX + menuW - 25f * uiScale + chevronOffset, titleY);
         }
+        fontSmall.getData().setScale(defaultSmallScale);
 
         for (int i = 0; i < TOP_CHIPS.length; i++) {
             Rectangle b = chipBounds[i];
