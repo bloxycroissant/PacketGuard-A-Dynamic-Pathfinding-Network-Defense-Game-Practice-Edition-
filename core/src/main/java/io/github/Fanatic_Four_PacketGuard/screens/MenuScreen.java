@@ -28,7 +28,7 @@ public class MenuScreen implements Screen {
     private Viewport viewport;
     private SpriteBatch batch;
     private ShapeRenderer sr;
-    private BitmapFont fontTitle, fontSub, fontMenu, fontMenuNum, fontSmall, fontMicro, fontBadge, fontCode;
+    private BitmapFont fontTitle, fontHero, fontSub, fontMenu, fontMenuNum, fontSmall, fontMicro, fontBadge, fontCode;
     private GlyphLayout layout;
 
     private Texture logoTexture;
@@ -36,9 +36,11 @@ public class MenuScreen implements Screen {
     private static final String LOGO_PATH       = "PacketGuardAssets/Logo & Assets/PacketGuard Logo.png";
     private static final String FF_LOGO_PATH    = "PacketGuardAssets/Logo & Assets/Fanatic Four Logo.jpg";
     private static final String FONT_TITLE_PATH = "PacketGuardAssets/PacketGuard Fonts/AGENCYB.TTF";
+    private static final String FONT_HERO_PATH  = "PacketGuardAssets/PacketGuard Fonts/ARIALBI.TTF";
     private static final String FONT_UI_PATH    = "PacketGuardAssets/PacketGuard Fonts/BAHNSCHRIFT.TTF";
 
     private boolean hasTitleTtf = false;
+    private boolean hasHeroTtf = false;
     private boolean hasUiTtf    = false;
 
     private float elapsed = 0f;
@@ -53,12 +55,17 @@ public class MenuScreen implements Screen {
         "TUTORIAL BRIEFING",
         "OPTIONS"
     };
+    private static final String[] MENU_DESCRIPTIONS = {
+        "Launch the campaign",
+        "Build. Test. Defend.",
+        "Algorithms & threats",
+        "Practice your first defense",
+        "Menu effects"
+    };
     private final Rectangle[] menuBounds = new Rectangle[MENU_ITEMS.length];
 
     private static final String[] TOP_CHIPS = {
-        "LOGIN / PROFILE",
-        "SERVER STATUS: ONLINE",
-        "LEADERBOARD"
+        "LOCAL SIMULATION"
     };
     private final Rectangle[] chipBounds = new Rectangle[TOP_CHIPS.length];
     private final Rectangle helpBtnBounds = new Rectangle();
@@ -104,8 +111,8 @@ public class MenuScreen implements Screen {
     };
 
     // Hybrid Palette: #5 Navy/Cyan + #3 Emerald/Teal + #1 Yellow Warning + #5 Red Alert
-    private static final Color BG_LEFT      = new Color(0.020f, 0.048f, 0.078f, 1f);
-    private static final Color BG_RIGHT     = new Color(0.048f, 0.175f, 0.250f, 1f);
+    private static final Color BG_LEFT      = new Color(0.012f, 0.022f, 0.058f, 1f);
+    private static final Color BG_RIGHT     = new Color(0.032f, 0.052f, 0.132f, 1f);
     private static final Color CYAN_BRIGHT  = new Color(0.32f, 0.85f, 1f, 1f);
     private static final Color CYAN_GLOW    = new Color(0.20f, 0.70f, 0.88f, 1f);
     private static final Color EMERALD_OK   = new Color(0.18f, 0.90f, 0.64f, 1f);
@@ -114,8 +121,9 @@ public class MenuScreen implements Screen {
     private static final Color WHITE_PURE   = new Color(0.95f, 0.98f, 1f, 1f);
     private static final Color TEXT_MUTED   = new Color(0.68f, 0.80f, 0.88f, 1f);
     private static final Color TEXT_DIM     = new Color(0.45f, 0.58f, 0.68f, 1f);
-    private static final Color PANEL_DARK   = new Color(0.035f, 0.095f, 0.145f, 0.86f);
-    private static final Color PANEL_HOVER  = new Color(0.10f, 0.34f, 0.46f, 0.90f);
+    private static final Color PANEL_DARK   = new Color(0.032f, 0.065f, 0.125f, 0.92f);
+    private static final Color PANEL_HOVER  = new Color(0.10f, 0.24f, 0.40f, 0.94f);
+    private static final Color LIME_ACTIVE  = new Color(0.68f, 0.93f, 0.24f, 1f);
 
     public MenuScreen(Game game) {
         this.game = game;
@@ -138,7 +146,7 @@ public class MenuScreen implements Screen {
 
         if (hasTitleTtf) {
             FreeTypeFontGenerator titleGen = new FreeTypeFontGenerator(Gdx.files.internal(FONT_TITLE_PATH));
-            fontTitle = makeTtf(titleGen, 92, WHITE_PURE);
+            fontTitle = makeTtf(titleGen, 26, WHITE_PURE);
             fontMenu  = makeTtf(titleGen, 26, WHITE_PURE);
             fontBadge = makeTtf(titleGen, 20, WHITE_PURE);
             titleGen.dispose();
@@ -146,6 +154,15 @@ public class MenuScreen implements Screen {
             fontTitle = createFont(WHITE_PURE);
             fontMenu  = createFont(WHITE_PURE);
             fontBadge = createFont(WHITE_PURE);
+        }
+
+        hasHeroTtf = Gdx.files.internal(FONT_HERO_PATH).exists();
+        if (hasHeroTtf) {
+            FreeTypeFontGenerator heroGen = new FreeTypeFontGenerator(Gdx.files.internal(FONT_HERO_PATH));
+            fontHero = makeTtf(heroGen, 96, WHITE_PURE);
+            heroGen.dispose();
+        } else {
+            fontHero = fontTitle;
         }
 
         if (hasUiTtf) {
@@ -221,7 +238,12 @@ public class MenuScreen implements Screen {
         float introAlpha = Math.min(1f, elapsed / 0.7f);
         float pulse = 0.5f + 0.5f * MathUtils.sin(elapsed * 2.8f);
 
-        fontTitle.getData().setScale(hasTitleTtf ? uiScale : 4.2f * uiScale);
+        fontTitle.getData().setScale(hasTitleTtf ? uiScale : 1.3f * uiScale);
+        if (hasHeroTtf) {
+            fontHero.getData().setScale(uiScale);
+        } else {
+            fontHero.getData().setScale(4.2f * uiScale);
+        }
         fontMenu.getData().setScale(hasTitleTtf ? uiScale : 1.3f * uiScale);
         fontBadge.getData().setScale(hasTitleTtf ? uiScale : 1.0f * uiScale);
         fontSub.getData().setScale(hasUiTtf ? uiScale : 0.9f * uiScale);
@@ -262,14 +284,17 @@ public class MenuScreen implements Screen {
         Gdx.gl.glEnable(GL20.GL_BLEND);
         Gdx.gl.glBlendFunc(GL20.GL_SRC_ALPHA, GL20.GL_ONE_MINUS_SRC_ALPHA);
 
-        // 1. Diagonal Split Background
-        float splitBottomX = w * 0.21f;
-        float splitTopX    = w * 0.43f;
+        // 1. Indigo split background and the reference's broad diagonal band
+        float splitBottomX = w * 0.31f;
+        float splitTopX    = w * 0.58f;
 
         sr.begin(ShapeRenderer.ShapeType.Filled);
         sr.setColor(BG_RIGHT);
         sr.triangle(splitBottomX, 0, w, 0, w, h);
         sr.triangle(splitBottomX, 0, w, h, splitTopX, h);
+        sr.setColor(0.12f, 0.15f, 0.30f, 0.42f * introAlpha);
+        sr.triangle(w * 0.34f, 0, w * 0.47f, 0, w * 0.80f, h);
+        sr.triangle(w * 0.34f, 0, w * 0.80f, h, w * 0.67f, h);
 
         // Bottom-left chamfered Telemetry panel
         float telW = 210f * uiScale;
@@ -412,22 +437,23 @@ public class MenuScreen implements Screen {
         }
 
         // 5. Hero Logo Glow, Radar Sweep & Open Curved Arcs
-        float logoY = h * 0.725f + MathUtils.sin(elapsed * 1.9f) * 3.0f * uiScale;
-        float orbitR = 128f * uiScale;
+        float heroCx = w * 0.705f;
+        float logoY = h * 0.555f + MathUtils.sin(elapsed * 1.9f) * 3.0f * uiScale;
+        float orbitR = 230f * uiScale;
         sr.begin(ShapeRenderer.ShapeType.Filled);
         for (int i = 4; i >= 1; i--) {
             float glowR = orbitR * (0.75f + i * 0.25f);
             sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, (0.018f + 0.01f * pulse) * introAlpha);
-            sr.circle(cx, logoY, glowR, 40);
+            sr.circle(heroCx, logoY, glowR, 40);
         }
         float sweepAngle = (-elapsed * 72f) % 360f;
         sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.09f * introAlpha);
-        sr.arc(cx, logoY, orbitR * 0.96f, sweepAngle, 42f, 24);
+        sr.arc(heroCx, logoY, orbitR * 0.96f, sweepAngle, 42f, 24);
         sr.end();
 
         sr.begin(ShapeRenderer.ShapeType.Line);
         sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.30f * introAlpha);
-        sr.circle(cx, logoY, orbitR, 64);
+        sr.circle(heroCx, logoY, orbitR, 64);
 
         for (int i = 0; i < 24; i++) {
             float deg = i * 15f + (elapsed * 6f);
@@ -435,34 +461,29 @@ public class MenuScreen implements Screen {
             float rIn = orbitR * (i % 3 == 0 ? 0.94f : 0.97f);
             float rOut = orbitR * 1.02f;
             sr.setColor(i % 6 == 0 ? AMBER_WARN : CYAN_BRIGHT);
-            sr.line(cx + MathUtils.cos(rad) * rIn, logoY + MathUtils.sin(rad) * rIn,
-                    cx + MathUtils.cos(rad) * rOut, logoY + MathUtils.sin(rad) * rOut);
+            sr.line(heroCx + MathUtils.cos(rad) * rIn, logoY + MathUtils.sin(rad) * rIn,
+                    heroCx + MathUtils.cos(rad) * rOut, logoY + MathUtils.sin(rad) * rOut);
         }
 
         float rotA = (elapsed * 38f) % 360f;
         float rotB = (-elapsed * 28f) % 360f;
         sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.55f * introAlpha);
-        drawOpenArc(cx, logoY, orbitR * 1.07f, rotA, 55f, 20);
-        drawOpenArc(cx, logoY, orbitR * 1.07f, rotA + 180f, 55f, 20);
+        drawOpenArc(heroCx, logoY, orbitR * 1.07f, rotA, 55f, 20);
+        drawOpenArc(heroCx, logoY, orbitR * 1.07f, rotA + 180f, 55f, 20);
         sr.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, 0.42f * introAlpha);
-        drawOpenArc(cx, logoY, orbitR * 0.84f, rotB, 65f, 20);
+        drawOpenArc(heroCx, logoY, orbitR * 0.84f, rotB, 65f, 20);
         sr.end();
 
-        // 6. Top Center Trapezoid Header
-        float trapWTop = 340f * uiScale;
-        float trapWBot = 280f * uiScale;
-        float trapH    = 50f * uiScale;
+        // 6. Slim studio header, matching the reference's left brand lockup
+        float headerH = 48f * uiScale;
         sr.begin(ShapeRenderer.ShapeType.Filled);
-        sr.setColor(0.03f, 0.08f, 0.13f, 0.96f * introAlpha);
-        sr.triangle(cx - trapWTop / 2f, h, cx + trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH);
-        sr.triangle(cx - trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH, cx - trapWBot / 2f, h - trapH);
+        sr.setColor(0.008f, 0.018f, 0.052f, 0.72f * introAlpha);
+        sr.rect(0f, h - headerH, w, headerH);
         sr.end();
 
         sr.begin(ShapeRenderer.ShapeType.Line);
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.75f * introAlpha);
-        sr.line(cx - trapWBot / 2f, h - trapH, cx + trapWBot / 2f, h - trapH);
-        sr.line(cx - trapWTop / 2f, h, cx - trapWBot / 2f, h - trapH);
-        sr.line(cx + trapWTop / 2f, h, cx + trapWBot / 2f, h - trapH);
+        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.30f * introAlpha);
+        sr.line(w * 0.09f, h - headerH, w * 0.91f, h - headerH);
         sr.end();
 
         // 7. Top-Right Chamfered Utility Chips
@@ -484,51 +505,52 @@ public class MenuScreen implements Screen {
             sr.begin(ShapeRenderer.ShapeType.Filled);
             sr.setColor(chipHover ? PANEL_HOVER : PANEL_DARK);
             sr.rect(cxPos, cyPos, chipW, chipH);
+            sr.setColor(LIME_ACTIVE);
+            sr.circle(cxPos + 12f * uiScale, cyPos + chipH / 2f, 2.5f * uiScale, 12);
             sr.end();
 
             sr.begin(ShapeRenderer.ShapeType.Line);
-            Color border = (i == 1) ? EMERALD_OK : (chipHover ? WHITE_PURE : CYAN_BRIGHT);
+            Color border = (i == 0) ? EMERALD_OK : (chipHover ? WHITE_PURE : CYAN_BRIGHT);
             sr.setColor(border.r, border.g, border.b, (chipHover ? 0.95f : 0.42f) * introAlpha);
             drawChamferRect(cxPos, cyPos, chipW, chipH, 6f * uiScale);
             sr.end();
         }
 
         // 8. Protocol Menu Stack
-        float menuW = Math.min(w * 0.44f, 510f * uiScale);
-        float rowH  = 46f * uiScale;
-        float menuX = cx - menuW / 2f;
-        float menuTopY = h * 0.385f;
+        float menuW = Math.min(w * 0.44f, 500f * uiScale);
+        float rowH  = 50f * uiScale;
+        float rowGap = 6f * uiScale;
+        float rowStep = rowH + rowGap;
+        float menuX = w * 0.12f;
+        float menuTopY = h * 0.56f;
 
         for (int i = 0; i < MENU_ITEMS.length; i++) {
-            float ry = menuTopY - (i + 1) * rowH;
+            float ry = menuTopY - (i + 1) * rowStep + rowGap;
             menuBounds[i].set(menuX, ry, menuW, rowH);
             if (menuBounds[i].contains(mousePos.x, mousePos.y)) {
                 selectedIndex = i;
             }
         }
 
-        highlightY = menuTopY - (selectedIndex + 1) * rowH;
+        highlightY = menuTopY - (selectedIndex + 1) * rowStep + rowGap;
 
         sr.begin(ShapeRenderer.ShapeType.Filled);
-        sr.setColor(PANEL_DARK.r, PANEL_DARK.g, PANEL_DARK.b, 0.88f * introAlpha);
-        sr.rect(menuX, menuTopY - MENU_ITEMS.length * rowH, menuW, MENU_ITEMS.length * rowH);
-
-        sr.setColor(0.11f, 0.44f, 0.58f, (0.88f + 0.10f * pulse) * introAlpha);
-        sr.rect(menuX, highlightY, menuW, rowH);
-        sr.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, introAlpha);
+        for (int i = 0; i < MENU_ITEMS.length; i++) {
+            float rowY = menuTopY - (i + 1) * rowStep + rowGap;
+            boolean active = i == selectedIndex;
+            sr.setColor(active ? LIME_ACTIVE : PANEL_DARK);
+            sr.rect(menuX, rowY, menuW, rowH);
+        }
+        sr.setColor(0.82f, 0.95f, 0.30f, introAlpha);
         sr.rect(menuX, highlightY, 4.5f * uiScale, rowH);
         sr.end();
 
         sr.begin(ShapeRenderer.ShapeType.Line);
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.38f * introAlpha);
-        sr.rect(menuX, menuTopY - MENU_ITEMS.length * rowH, menuW, MENU_ITEMS.length * rowH);
-        for (int i = 1; i < MENU_ITEMS.length; i++) {
-            float ly = menuTopY - i * rowH;
-            sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.18f * introAlpha);
-            sr.line(menuX, ly, menuX + menuW, ly);
+        for (int i = 0; i < MENU_ITEMS.length; i++) {
+            float rowY = menuTopY - (i + 1) * rowStep + rowGap;
+            sr.setColor(i == selectedIndex ? CYAN_BRIGHT : new Color(0.34f, 0.48f, 0.66f, 0.62f));
+            sr.rect(menuX, rowY, menuW, rowH);
         }
-        sr.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.95f * introAlpha);
-        sr.rect(menuX, highlightY, menuW, rowH);
         sr.end();
 
         // Bottom-right status green dot + Help '?' circle
@@ -573,13 +595,11 @@ public class MenuScreen implements Screen {
         fontMicro.setColor(TEXT_MUTED.r, TEXT_MUTED.g, TEXT_MUTED.b, 0.85f * introAlpha);
         fontMicro.draw(batch, "TRAFFIC SPECTRUM", eqX + 10f * uiScale, eqY + eqH - 6f * uiScale);
 
-        // Top Header: Fanatic Four Logo + Name
+        // Top Header: Fanatic Four logo and studio name
         if (ffLogoTexture != null) {
-            float ffSize = 34f * uiScale;
-            layout.setText(fontBadge, "FANATIC FOUR");
-            float groupW = ffSize + 10f * uiScale + layout.width;
-            float startX = cx - groupW / 2f;
-            float ffY = h - trapH / 2f - ffSize / 2f;
+            float ffSize = 28f * uiScale;
+            float startX = w * 0.12f;
+            float ffY = h - headerH / 2f - ffSize / 2f;
 
             batch.setColor(1f, 1f, 1f, introAlpha);
             batch.draw(ffLogoTexture, startX, ffY, ffSize, ffSize);
@@ -587,50 +607,70 @@ public class MenuScreen implements Screen {
 
             float textX = startX + ffSize + 10f * uiScale;
             fontBadge.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, introAlpha);
-            fontBadge.draw(batch, "FANATIC FOUR", textX, h - 10f * uiScale);
+            fontBadge.draw(batch, "FANATIC FOUR", textX, h - 16f * uiScale);
+            layout.setText(fontBadge, "FANATIC FOUR");
             fontMicro.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, introAlpha);
-            fontMicro.draw(batch, "GAMES", textX + (layout.width / 2f) - 18f * uiScale, h - 31f * uiScale);
+            fontMicro.draw(batch, "GAMES", textX + (layout.width / 2f) - 11f * uiScale, h - 31f * uiScale);
         } else {
-            drawCentered(fontBadge, "FANATIC FOUR", cx, h - 12f * uiScale);
-            drawCentered(fontMicro, "GAMES", cx, h - 32f * uiScale);
+            fontBadge.draw(batch, "FANATIC FOUR", w * 0.12f, h - 16f * uiScale);
+            fontMicro.draw(batch, "GAMES", w * 0.12f + 26f * uiScale, h - 31f * uiScale);
         }
 
         // Big Hero Logo
         if (logoTexture != null) {
-            float logoSize = (218f + pulse * 4f) * uiScale;
+            float logoSize = Math.min(650f * uiScale, Math.min(w * 0.46f, h * 0.88f));
             batch.setColor(1f, 1f, 1f, introAlpha);
-            batch.draw(logoTexture, cx - logoSize / 2f, logoY - logoSize / 2f, logoSize, logoSize);
+            batch.draw(logoTexture, heroCx - logoSize / 2f, logoY - logoSize / 2f, logoSize, logoSize);
             batch.setColor(Color.WHITE);
+            fontCode.setColor(EMERALD_OK.r, EMERALD_OK.g, EMERALD_OK.b, introAlpha);
+            drawCentered(fontCode, "PACKETBOT / 01", heroCx + logoSize * 0.33f, logoY + logoSize * 0.39f);
+            fontMicro.setColor(TEXT_MUTED.r, TEXT_MUTED.g, TEXT_MUTED.b, introAlpha);
+            drawCentered(fontMicro, "PACKETGUARD / DEFENSE SENTINEL", heroCx, Math.max(42f * uiScale, logoY - logoSize * 0.49f));
         }
 
-        fontTitle.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, introAlpha);
-        drawCentered(fontTitle, "PACKETGUARD", cx, h * 0.560f);
+        float leftContentX = menuX;
+        fontMicro.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, introAlpha);
+        fontMicro.draw(batch, "// NETWORK DEFENSE ARCADE", leftContentX, h * 0.84f);
+
+        float baseHeroScale = hasHeroTtf ? uiScale : 4.2f * uiScale;
+        fontHero.getData().setScale(baseHeroScale);
+        layout.setText(fontHero, "PACKETGUARD");
+        float heroTextScale = baseHeroScale * Math.min(1f, (menuW * 0.97f) / Math.max(1f, layout.width));
+        fontHero.getData().setScale(heroTextScale);
+        fontHero.setColor(0.20f, 0.82f, 1f, 0.72f * introAlpha);
+        fontHero.draw(batch, "PACKETGUARD", leftContentX + 4f * uiScale, h * 0.758f - 4f * uiScale);
+        fontHero.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, introAlpha);
+        fontHero.draw(batch, "PACKETGUARD", leftContentX, h * 0.758f);
 
         fontSub.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.90f * introAlpha);
-        drawCentered(fontSub, "A  DYNAMIC  PATHFINDING  NETWORK  DEFENSE  GAME", cx, h * 0.435f);
+        fontSub.draw(batch, "Route the threat. Defend the core.", leftContentX, h * 0.69f);
 
         fontMicro.setColor(TEXT_MUTED.r, TEXT_MUTED.g, TEXT_MUTED.b, introAlpha);
-        drawCentered(fontMicro, "SELECT PROTOCOL", cx, menuTopY + 18f * uiScale);
+        fontMicro.draw(batch, "SELECT PROTOCOL", leftContentX, menuTopY + 22f * uiScale);
 
         for (int i = 0; i < MENU_ITEMS.length; i++) {
             boolean active = (i == selectedIndex);
-            float ry = menuTopY - (i + 1) * rowH;
-            float textY = ry + rowH * 0.67f;
+            float ry = menuTopY - (i + 1) * rowStep + rowGap;
+            float titleY = ry + rowH * 0.68f;
+            float descY = ry + rowH * 0.30f;
 
-            fontMenuNum.setColor(active ? AMBER_WARN : TEXT_DIM);
-            fontMenuNum.draw(batch, String.format("%02d", i + 1), menuX + 24f * uiScale, ry + rowH * 0.61f);
+            fontMenuNum.setColor(active ? new Color(0.05f, 0.11f, 0.12f, 1f) : TEXT_DIM);
+            fontMenuNum.draw(batch, String.format("%02d", i + 1), menuX + 10f * uiScale, ry + rowH * 0.56f);
 
-            fontMenu.setColor(active ? WHITE_PURE : new Color(0.68f, 0.78f, 0.85f, introAlpha));
-            drawCentered(fontMenu, MENU_ITEMS[i], cx, textY);
+            fontMenu.setColor(active ? new Color(0.04f, 0.07f, 0.08f, introAlpha) : new Color(0.72f, 0.82f, 0.90f, introAlpha));
+            fontMenu.draw(batch, MENU_ITEMS[i], menuX + 42f * uiScale, titleY);
+
+            fontMicro.setColor(active ? new Color(0.10f, 0.24f, 0.17f, introAlpha) : TEXT_MUTED);
+            fontMicro.draw(batch, MENU_DESCRIPTIONS[i], menuX + 42f * uiScale, descY);
 
             float chevronOffset = active ? MathUtils.sin(elapsed * 6f) * 3f * uiScale : 0f;
-            fontMenu.setColor(active ? WHITE_PURE : TEXT_DIM);
-            fontMenu.draw(batch, ">", menuX + menuW - 26f * uiScale + chevronOffset, textY);
+            fontMenu.setColor(active ? new Color(0.04f, 0.07f, 0.08f, introAlpha) : TEXT_DIM);
+            fontMenu.draw(batch, ">", menuX + menuW - 25f * uiScale + chevronOffset, titleY);
         }
 
         for (int i = 0; i < TOP_CHIPS.length; i++) {
             Rectangle b = chipBounds[i];
-            fontSmall.setColor(i == 1 ? EMERALD_OK : WHITE_PURE);
+            fontSmall.setColor(EMERALD_OK);
             drawCentered(fontSmall, TOP_CHIPS[i], b.x + b.width / 2f, b.y + b.height * 0.69f);
         }
 
@@ -753,6 +793,9 @@ public class MenuScreen implements Screen {
         fontMicro.dispose();
         fontBadge.dispose();
         fontCode.dispose();
+        if (hasHeroTtf) {
+            fontHero.dispose();
+        }
         if (logoTexture != null) {
             logoTexture.dispose();
         }
