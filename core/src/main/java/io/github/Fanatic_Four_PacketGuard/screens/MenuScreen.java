@@ -33,7 +33,7 @@ public class MenuScreen implements Screen {
 
     private Texture logoTexture;
     private Texture ffLogoTexture;
-    private static final String LOGO_PATH       = "PacketGuardAssets/Logo & Assets/PacketGuard Logo.png";
+    private static final String LOGO_PATH       = "PacketGuardAssets/Logo & Assets/PacketGuard Logo.jpeg";
     private static final String FF_LOGO_PATH    = "PacketGuardAssets/Logo & Assets/Fanatic Four Logo.jpg";
     private static final String FONT_TITLE_PATH = "PacketGuardAssets/PacketGuard Fonts/AGENCYB.TTF";
     private static final String FONT_HERO_PATH  = "PacketGuardAssets/PacketGuard Fonts/ARIALBI.TTF";
@@ -46,6 +46,10 @@ public class MenuScreen implements Screen {
     private float elapsed = 0f;
     private int selectedIndex = 0;
     private float highlightY = 0f;
+    private int previousMouseX;
+    private int previousMouseY;
+    private float feedbackTimer = 0f;
+    private String menuFeedback = "";
     private final Vector2 mousePos = new Vector2();
 
     private static final String[] MENU_ITEMS = {
@@ -191,6 +195,9 @@ public class MenuScreen implements Screen {
             ffLogoTexture.setFilter(TextureFilter.MipMapLinearLinear, TextureFilter.Linear);
         }
 
+        previousMouseX = Gdx.input.getX();
+        previousMouseY = Gdx.input.getY();
+
         for (int i = 0; i < PARTICLE_COUNT; i++) {
             pX[i] = MathUtils.random(0f, 1f);
             pY[i] = MathUtils.random(0f, 1f);
@@ -229,11 +236,13 @@ public class MenuScreen implements Screen {
     @Override
     public void render(float delta) {
         elapsed += delta;
+        feedbackTimer = Math.max(0f, feedbackTimer - delta);
         float w = Gdx.graphics.getWidth();
         float h = Gdx.graphics.getHeight();
         if (w <= 0 || h <= 0) return;
 
         float cx = w / 2f;
+        boolean compactLayout = w / h < 1.45f;
         float uiScale = MathUtils.clamp(Math.min(w / 1280f, h / 720f), 0.55f, 1.35f);
         float introAlpha = Math.min(1f, elapsed / 0.7f);
         float pulse = 0.5f + 0.5f * MathUtils.sin(elapsed * 2.8f);
@@ -251,6 +260,16 @@ public class MenuScreen implements Screen {
         fontSmall.getData().setScale(hasUiTtf ? uiScale : 0.75f * uiScale);
         fontMicro.getData().setScale(hasUiTtf ? uiScale : 0.65f * uiScale);
         fontCode.getData().setScale(hasUiTtf ? uiScale : 0.65f * uiScale);
+
+        int currentMouseX = Gdx.input.getX();
+        int currentMouseY = Gdx.input.getY();
+        boolean mouseMoved = currentMouseX != previousMouseX || currentMouseY != previousMouseY;
+        previousMouseX = currentMouseX;
+        previousMouseY = currentMouseY;
+        boolean keyboardNavigation = Gdx.input.isKeyJustPressed(Input.Keys.DOWN)
+                || Gdx.input.isKeyJustPressed(Input.Keys.S)
+                || Gdx.input.isKeyJustPressed(Input.Keys.UP)
+                || Gdx.input.isKeyJustPressed(Input.Keys.W);
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.DOWN) || Gdx.input.isKeyJustPressed(Input.Keys.S)) {
             selectedIndex = (selectedIndex + 1) % MENU_ITEMS.length;
@@ -437,9 +456,9 @@ public class MenuScreen implements Screen {
         }
 
         // 5. Hero Logo Glow, Radar Sweep & Open Curved Arcs
-        float heroCx = w * 0.705f;
-        float logoY = h * 0.555f + MathUtils.sin(elapsed * 1.9f) * 3.0f * uiScale;
-        float orbitR = 230f * uiScale;
+        float heroCx = w * (compactLayout ? 0.79f : 0.705f);
+        float logoY = h * (compactLayout ? 0.58f : 0.555f) + MathUtils.sin(elapsed * 1.9f) * 3.0f * uiScale;
+        float orbitR = (compactLayout ? 142f : 230f) * uiScale;
         sr.begin(ShapeRenderer.ShapeType.Filled);
         for (int i = 4; i >= 1; i--) {
             float glowR = orbitR * (0.75f + i * 0.25f);
@@ -517,17 +536,17 @@ public class MenuScreen implements Screen {
         }
 
         // 8. Protocol Menu Stack
-        float menuW = Math.min(w * 0.44f, 500f * uiScale);
+        float menuW = Math.min(w * (compactLayout ? 0.49f : 0.44f), 500f * uiScale);
         float rowH  = 50f * uiScale;
         float rowGap = 6f * uiScale;
         float rowStep = rowH + rowGap;
-        float menuX = w * 0.12f;
+        float menuX = w * (compactLayout ? 0.06f : 0.12f);
         float menuTopY = h * 0.56f;
 
         for (int i = 0; i < MENU_ITEMS.length; i++) {
             float ry = menuTopY - (i + 1) * rowStep + rowGap;
             menuBounds[i].set(menuX, ry, menuW, rowH);
-            if (menuBounds[i].contains(mousePos.x, mousePos.y)) {
+            if (!keyboardNavigation && mouseMoved && menuBounds[i].contains(mousePos.x, mousePos.y)) {
                 selectedIndex = i;
             }
         }
@@ -597,8 +616,8 @@ public class MenuScreen implements Screen {
 
         // Top Header: Fanatic Four logo and studio name
         if (ffLogoTexture != null) {
-            float ffSize = 28f * uiScale;
-            float startX = w * 0.12f;
+            float ffSize = (compactLayout ? 24f : 28f) * uiScale;
+            float startX = w * (compactLayout ? 0.06f : 0.12f);
             float ffY = h - headerH / 2f - ffSize / 2f;
 
             batch.setColor(1f, 1f, 1f, introAlpha);
@@ -612,13 +631,15 @@ public class MenuScreen implements Screen {
             fontMicro.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, introAlpha);
             fontMicro.draw(batch, "GAMES", textX + (layout.width / 2f) - 11f * uiScale, h - 31f * uiScale);
         } else {
-            fontBadge.draw(batch, "FANATIC FOUR", w * 0.12f, h - 16f * uiScale);
-            fontMicro.draw(batch, "GAMES", w * 0.12f + 26f * uiScale, h - 31f * uiScale);
+            fontBadge.draw(batch, "FANATIC FOUR", w * (compactLayout ? 0.06f : 0.12f), h - 16f * uiScale);
+            fontMicro.draw(batch, "GAMES", w * (compactLayout ? 0.06f : 0.12f) + 26f * uiScale, h - 31f * uiScale);
         }
 
         // Big Hero Logo
         if (logoTexture != null) {
-            float logoSize = Math.min(650f * uiScale, Math.min(w * 0.46f, h * 0.88f));
+            float logoSize = compactLayout
+                    ? Math.min(390f * uiScale, Math.min(w * 0.34f, h * 0.62f))
+                    : Math.min(650f * uiScale, Math.min(w * 0.46f, h * 0.88f));
             batch.setColor(1f, 1f, 1f, introAlpha);
             batch.draw(logoTexture, heroCx - logoSize / 2f, logoY - logoSize / 2f, logoSize, logoSize);
             batch.setColor(Color.WHITE);
@@ -635,7 +656,7 @@ public class MenuScreen implements Screen {
         float baseHeroScale = hasHeroTtf ? uiScale : 4.2f * uiScale;
         fontHero.getData().setScale(baseHeroScale);
         layout.setText(fontHero, "PACKETGUARD");
-        float heroTextScale = baseHeroScale * Math.min(1f, (menuW * 0.97f) / Math.max(1f, layout.width));
+        float heroTextScale = baseHeroScale * Math.min(1f, (menuW * 0.86f) / Math.max(1f, layout.width));
         fontHero.getData().setScale(heroTextScale);
         fontHero.setColor(0.20f, 0.82f, 1f, 0.72f * introAlpha);
         fontHero.draw(batch, "PACKETGUARD", leftContentX + 4f * uiScale, h * 0.758f - 4f * uiScale);
@@ -678,6 +699,10 @@ public class MenuScreen implements Screen {
         float hy = 21f * uiScale;
         hx = drawHint(hx, hy, "[ENTER]", AMBER_WARN, " SELECT", TEXT_MUTED, 22f * uiScale);
         drawHint(hx, hy, "[UP / DOWN]", CYAN_BRIGHT, " NAVIGATE", TEXT_MUTED, 0f);
+        if (feedbackTimer > 0f) {
+            fontCode.setColor(AMBER_WARN.r, AMBER_WARN.g, AMBER_WARN.b, introAlpha);
+            drawCentered(fontCode, menuFeedback, w * 0.52f, 50f * uiScale);
+        }
 
         fontMicro.setColor(TEXT_MUTED.r, TEXT_MUTED.g, TEXT_MUTED.b, introAlpha);
         drawRightAligned(fontMicro, "OPERATOR: CADET_07", w - 166f * uiScale, hy);
@@ -688,9 +713,16 @@ public class MenuScreen implements Screen {
 
         batch.end();
 
-        boolean clickedSelected = Gdx.input.justTouched() && menuBounds[selectedIndex].contains(mousePos.x, mousePos.y);
-        if (clickedSelected || Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
+        if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
             onMenuSelect(selectedIndex);
+        } else if (Gdx.input.justTouched()) {
+            for (int i = 0; i < menuBounds.length; i++) {
+                if (menuBounds[i].contains(mousePos.x, mousePos.y)) {
+                    selectedIndex = i;
+                    onMenuSelect(i);
+                    break;
+                }
+            }
         }
     }
 
@@ -717,10 +749,23 @@ public class MenuScreen implements Screen {
                 game.setScreen(new TutorialBriefingScreen(game));
                 dispose();
                 break;
-            default:
-                // Wire up Story Mode (0), Freeplay (1), Options (4) when ready
+            case 0:
+                showMenuFeedback("STORY MODE IS NOT AVAILABLE YET");
                 break;
+            case 1:
+                showMenuFeedback("FREEPLAY IS NOT AVAILABLE YET");
+                break;
+            case 4:
+                showMenuFeedback("OPTIONS ARE NOT AVAILABLE YET");
+                break;
+            default:
+                throw new IllegalArgumentException("Unknown menu item index: " + index);
         }
+    }
+
+    private void showMenuFeedback(String message) {
+        menuFeedback = message;
+        feedbackTimer = 2.5f;
     }
 
     private void drawOpenArc(float cx, float cy, float radius, float startDeg, float degrees, int segments) {
