@@ -1689,6 +1689,6 @@ public class LessonNotebookScreen implements Screen {
         fontCode.dispose();
         fontTab.dispose();
         if (logoTexture != null) logoTexture.dispose();
-        if (pingTexture != null) pingTexture.dispose();e
+        if (pingTexture != null) pingTexture.dispose();
     }
 }
