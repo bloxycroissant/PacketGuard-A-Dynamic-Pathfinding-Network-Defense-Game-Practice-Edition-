@@ -171,7 +171,7 @@ public class MenuScreen implements Screen {
 
         if (hasUiTtf) {
             FreeTypeFontGenerator uiGen = new FreeTypeFontGenerator(Gdx.files.internal(FONT_UI_PATH));
-            fontSub     = makeTtf(uiGen, 15, CYAN_BRIGHT);
+            fontSub     = makeTtf(uiGen, 18, CYAN_BRIGHT);
             fontMenuNum = makeTtf(uiGen, 14, TEXT_MUTED);
             fontSmall   = makeTtf(uiGen, 13, WHITE_PURE);
             fontMicro   = makeTtf(uiGen, 12, TEXT_MUTED);
@@ -255,7 +255,7 @@ public class MenuScreen implements Screen {
         }
         fontMenu.getData().setScale(hasTitleTtf ? uiScale : 1.3f * uiScale);
         fontBadge.getData().setScale(hasTitleTtf ? uiScale : 1.0f * uiScale);
-        fontSub.getData().setScale(hasUiTtf ? uiScale : 0.9f * uiScale);
+        fontSub.getData().setScale(1.10f * uiScale);
         fontMenuNum.getData().setScale(hasUiTtf ? uiScale : 0.8f * uiScale);
         fontSmall.getData().setScale(hasUiTtf ? uiScale : 0.75f * uiScale);
         fontMicro.getData().setScale(hasUiTtf ? uiScale : 0.65f * uiScale);
@@ -569,7 +569,7 @@ public class MenuScreen implements Screen {
         float menuTopY = h * 0.56f;
         float protocolPanelW = Math.min(menuW, Math.max(180f, 205f * uiScale));
         float protocolPanelH = Math.max(40f * uiScale, 34f);
-        float protocolPanelY = menuTopY + 4f * uiScale;
+        float protocolPanelY = menuTopY + 14f * uiScale;
 
         for (int i = 0; i < MENU_ITEMS.length; i++) {
             float ry = menuTopY - (i + 1) * rowStep + rowGap;
@@ -682,16 +682,22 @@ public class MenuScreen implements Screen {
         fontMicro.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, introAlpha);
         fontMicro.draw(batch, "// NETWORK DEFENSE ARCADE", leftContentX, h * 0.84f);
 
-        float baseHeroScale = hasHeroTtf ? uiScale : 4.2f * uiScale;
+        float baseHeroScale = (hasHeroTtf ? uiScale : 4.2f * uiScale) * 1.12f;
         fontHero.getData().setScale(baseHeroScale);
         layout.setText(fontHero, "PACKETGUARD");
-        float heroTextScale = baseHeroScale * Math.min(1f, (menuW * 0.86f) / Math.max(1f, layout.width));
+        float heroTextScale = baseHeroScale * Math.min(1f, (menuW * 0.95f) / Math.max(1f, layout.width));
         fontHero.getData().setScale(heroTextScale);
         fontHero.setColor(0.20f, 0.82f, 1f, 0.72f * introAlpha);
         fontHero.draw(batch, "PACKETGUARD", leftContentX + 4f * uiScale, h * 0.758f - 4f * uiScale);
         fontHero.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, introAlpha);
         fontHero.draw(batch, "PACKETGUARD", leftContentX, h * 0.758f);
 
+        layout.setText(fontSub, "Route the threat. Defend the core.");
+        float subTitleScale = 1.10f * uiScale;
+        if (layout.width > menuW * 0.96f) {
+            subTitleScale *= (menuW * 0.96f) / layout.width;
+            fontSub.getData().setScale(subTitleScale);
+        }
         fontSub.setColor(CYAN_BRIGHT.r, CYAN_BRIGHT.g, CYAN_BRIGHT.b, 0.90f * introAlpha);
         fontSub.draw(batch, "Route the threat. Defend the core.", leftContentX, h * 0.69f);
 
@@ -766,7 +772,7 @@ public class MenuScreen implements Screen {
         drawRightAligned(fontMicro, "NETWORK ONLINE", w - 42f * uiScale, hy);
         fontSmall.setColor(WHITE_PURE.r, WHITE_PURE.g, WHITE_PURE.b, introAlpha);
         drawCentered(fontSmall, "?", helpX, helpY + 5f * uiScale);
-
+.\gradlew.bat lwjgl3:run
         batch.end();
 
         if (Gdx.input.isKeyJustPressed(Input.Keys.ENTER) || Gdx.input.isKeyJustPressed(Input.Keys.SPACE)) {
