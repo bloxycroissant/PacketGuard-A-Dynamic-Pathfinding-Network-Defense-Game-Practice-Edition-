@@ -715,13 +715,13 @@ public class MenuScreen implements Screen {
         fontBadge.getData().setScale(studioFontScale);
 
         float defaultMenuScale = hasTitleTtf ? uiScale : 1.3f * uiScale;
-        float descriptionScale = Math.max(0.82f, uiScale);
+        float descriptionScale = Math.max(0.72f, 0.82f * uiScale);
         fontSmall.getData().setScale(descriptionScale);
         for (int i = 0; i < MENU_ITEMS.length; i++) {
             boolean active = (i == selectedIndex);
             float ry = menuTopY - (i + 1) * rowStep + rowGap;
-            float titleY = ry + rowH * 0.68f;
-            float descY = ry + rowH * 0.30f;
+            float titleY = ry + rowH * 0.70f;
+            float descY = ry + rowH * 0.22f;
 
             fontMenuNum.setColor(active ? new Color(0.05f, 0.11f, 0.12f, 1f) : TEXT_DIM);
             fontMenuNum.draw(batch, String.format("%02d", i + 1), menuX + 10f * uiScale, ry + rowH * 0.56f);
