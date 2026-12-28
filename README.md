@@ -34,7 +34,7 @@ Players and instructors can also toggle the live **Algorithm Visualizer** (`VISU
 ## 👤 Project Background & Team
 
 - **Title of the Game:** PacketGuard: A Dynamic Pathfinding Network Defense Game
-- **Project Type:** Desktop Educational Game — Data Structures and Algorithms (DSA) Final Project
+- **Project Type:** Desktop Educational Game — Data Structures and Algorithms (DSA) Personal Project
 - **Genre:** 2D Cyber-Tactical Tower Defense & Algorithm Visualizer
 - **Target Audience:** CS/IT Students, Educators, Young Learners (10+), and Strategy Gamers
 - **Developed By:** **FANATIC FOUR**
