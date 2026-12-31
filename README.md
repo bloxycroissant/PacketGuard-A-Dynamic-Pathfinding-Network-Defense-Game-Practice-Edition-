@@ -37,8 +37,8 @@ Players and instructors can also toggle the live **Algorithm Visualizer** (`VISU
 - **Project Type:** Desktop Educational Game — Data Structures and Algorithms (DSA) Personal Project
 - **Genre:** 2D Cyber-Tactical Tower Defense & Algorithm Visualizer
 - **Target Audience:** CS/IT Students, Educators, Young Learners (10+), and Strategy Gamers
-- **Developed By:** **FANATIC FOUR**
-  - **Christianne Denise S. Sabando** *(Group Leader)* — Project Lead, UI/UX Designer & Pathfinding Architect, Backend DSA, Security & Persistence Developer, Gameplay Logic, Combat & Sandbox Developer, Educational Content, Audio/SFX & QA Lead
+- **Developed By:** **BloxyCroissant**
+  — Project Lead, UI/UX Designer & Pathfinding Architect, Backend DSA, Security & Persistence Developer, Gameplay Logic, Combat & Sandbox Developer, Educational Content, Audio/SFX & QA Lead
 
 ---
 
@@ -204,8 +204,7 @@ PacketGuard/
 
 For academic inquiries, collaboration, or references regarding **PacketGuard**:
 
-- **Team:** **FANATIC FOUR**
-- Christianne Denise S. Sabando (Project Owner)
+- BloxyCroissant (Project Owner)
 
-*© 2026 FANATIC FOUR. All rights reserved.*
+*© 2026 CROISSANT GAMES. All rights reserved.*
 ```
